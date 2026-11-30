@@ -114,7 +114,7 @@ function completePassingPlaywrightReceipt() {
     stats: {
       startTime: "2026-08-15T00:00:00.000Z",
       duration: 1,
-      expected: 37,
+      expected: 38,
       skipped: 0,
       unexpected: 0,
       flaky: 0,
@@ -122,7 +122,7 @@ function completePassingPlaywrightReceipt() {
     errors: [],
     suites: [
       {
-        specs: Array.from({ length: 37 }, () => ({
+        specs: Array.from({ length: 38 }, () => ({
           ok: true,
           tests: [{ expectedStatus: "passed", status: "expected", results: [{ status: "passed", errors: [] }] }],
         })),
@@ -383,7 +383,7 @@ describe("production browser release gate", () => {
       signal: null,
       stdout: JSON.stringify(completePassingPlaywrightReceipt()),
     });
-    expect(passing).toContain("expected=37");
+    expect(passing).toContain("expected=38");
     expect(passing).toContain("failed=0");
     expect(passing).toContain("skipped=0");
 
@@ -545,7 +545,7 @@ describe("production browser release gate", () => {
     expect(harness).toContain("layout=");
     expect(harness).toContain('child.once("close"');
     expect(harness).not.toContain("result.stderr");
-    expect(harness).toContain("EXPECTED_PLAYWRIGHT_TESTS = 37");
+    expect(harness).toContain("EXPECTED_PLAYWRIGHT_TESTS = 38");
     expect(harness).toContain("stats.skipped !== 0");
     expect(harness).toContain("stats.unexpected !== 0");
     expect(harness).toContain("stats.flaky !== 0");

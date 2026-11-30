@@ -92,10 +92,29 @@ words from the brief. A supported row needs a citation. For an evidence gap,
 record a follow-up, then mark it complete once you have acted on it. A waiver
 records the reason the reviewer accepted a requirement without evidence.
 
-When the draft changes, inspect the line diff and compare moved, preserved and unresolved citations
-before adopting the revision. Only text unique in both versions can move
-automatically. Remove unresolved citations and select their replacements
-explicitly. Reassess every row after adoption. Review all closeout blockers,
+When the draft changes, **Review affected citations** shows which earlier
+attributions need a decision. The preview lists the earlier location and up
+to four exact matches in the revised body. Unique, identical text can carry
+forward only when its full ATX heading path stays the same and every heading
+on that path occurs once beneath its parent in both versions. A changed
+ancestor, repeated heading, repeated excerpt or lost body line leaves the
+citation unresolved. Frontmatter, fenced code and indented code are excluded.
+The parser tracks Markdown headings beginning with one to six hash marks.
+Prose changes around a quote can still change its meaning. Read the line diff
+and reassess every requirement after adoption.
+
+After adopting the revision, **Review unresolved citation** offers matching
+lines or lets you enter another current body line. Inspect the line and its
+heading, then give a reason to reattach it or dismiss it. Duplicate attachments
+to a requirement are refused. Either decision clears the assessment and
+enters the requirement's private history. Closing requires a fresh assessment
+and resolution of every outstanding citation. The private backup retains a
+pending citation's last known revision, line, excerpt and heading label,
+including across subsequent revisions. Historical heading labels are limited
+to 96 characters. A saved unresolved citation from an older editor can lack a
+prior location. The current editor identifies that gap. Opening and saving a
+new backup in an earlier editor can discard the added location. Decision
+summaries keep their existing minimized fields. Review all closeout blockers,
 record a reason and close the case. Reopen with a reason to amend it. The
 history records opening, revisions, closure and reopening. This local record
 can be edited outside the application and does not authenticate a reviewer.
@@ -132,7 +151,9 @@ Select a closed v2 private backup under **Compare a prior closeout**.
 The frozen brief must match the current brief exactly, including whitespace.
 The reference may come from a different case that used the same brief. The
 comparison identifies source differences and changes to assessments, cited
-lines, rationale, and follow-ups by requirement position. It does not establish
+lines, heading context, rationale, and follow-ups by requirement position. A
+repeated heading path across different sources is reported as uncertain even
+when the quote and line number match. It does not establish
 common case history. Clear the comparison or leave Markdown Mode to forget the
 reference. Comparing a backup does not restore it or change either case.
 
