@@ -15,6 +15,8 @@ const authFixture = vi.hoisted(() => ({
 
 vi.mock("@/components/auth-provider", () => ({ useConnectmdAuth: () => authFixture.current }));
 
+import { useRoleCaseSession } from "../components/role-case-session";
+import { createCase } from "../lib/role-case";
 import { DraftProvider, draftAuthBoundaryKey, useDraft } from "../components/draft-provider";
 
 type FakeNode = {
@@ -145,11 +147,13 @@ describe("dual-mode canonical draft continuity", () => {
     let recordLocalDownload: (filename: string) => void = () => undefined;
     let saveCheckpoint: (label: string) => void = () => undefined;
     let checkpointLabels: string[] = [];
+    let caseSession: ReturnType<typeof useRoleCaseSession>;
     let currentDraft: ReturnType<typeof useDraft>;
 
     function HumanSurface() {
       const draft = useDraft();
       currentDraft = draft;
+      caseSession = useRoleCaseSession();
       const [instance] = useState(() => ++mountSequence);
       const [adjacent, updateAdjacent] = useState("clean");
       observed = { surface: "human", instance, adjacent, markdown: draft.markdown, masked: draft.masked, stage: draft.humanStage, downloadFilename: draft.localDownloadReceipt?.filename ?? "" };
@@ -165,6 +169,7 @@ describe("dual-mode canonical draft continuity", () => {
     function MarkdownSurface() {
       const draft = useDraft();
       currentDraft = draft;
+      caseSession = useRoleCaseSession();
       checkpointLabels = draft.checkpoints.map((entry) => entry.label);
       observed = { surface: "markdown", instance: 0, adjacent: "clean", markdown: draft.markdown, masked: draft.masked, stage: draft.humanStage, downloadFilename: draft.localDownloadReceipt?.filename ?? "" };
       return null;
@@ -188,12 +193,16 @@ describe("dual-mode canonical draft continuity", () => {
         setAdjacent("alpha-owned-filename.pdf");
         recordLocalDownload("alpha.md");
         saveCheckpoint("Alpha revision");
+        caseSession.commit(createCase("Private role", "Private brief", "Private evidence"));
+        caseSession.editFields({rationale: "Private note"});
       });
       expect(observed).toMatchObject({ surface: "human", adjacent: "alpha-owned-filename.pdf", markdown: "# Alpha private Markdown", stage: "review", downloadFilename: "alpha.md" });
       await act(async () => { currentDraft.setEditorLayout("preview"); currentDraft.setEditorInterface("plain"); });
 
       await act(async () => { root.render(renderSurface("markdown")); });
       expect(checkpointLabels).toEqual(["Alpha revision"]);
+      expect(caseSession!.active?.name).toBe("Private role");
+      expect(caseSession!.fields.rationale).toBe("Private note");
       expect(currentDraft!.editorLayout).toBe("preview");
       expect(currentDraft!.editorInterface).toBe("plain");
       expect(observed).toMatchObject({ surface: "markdown", markdown: "# Alpha private Markdown", stage: "review", downloadFilename: "alpha.md" });
@@ -206,6 +215,8 @@ describe("dual-mode canonical draft continuity", () => {
       expect(observed.instance).toBeGreaterThan(sameSubjectInstance);
       expect(observed).toMatchObject({ adjacent: "clean", masked: true, stage: "foundation", downloadFilename: "" });
       expect(observed.markdown).not.toContain("Alpha private");
+      expect(caseSession!.active).toBeNull();
+      expect(caseSession!.fields).toEqual({});
       expect(checkpointLabels).toEqual([]);
       expect(currentDraft!.previousDraft).toBeNull();
       expect(observed.adjacent).not.toContain("alpha-owned");
