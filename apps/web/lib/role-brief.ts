@@ -23,7 +23,7 @@ export function parseRequirements(brief: string): Requirement[] {
   return reqs;
 }
 
-function evidenceLines(markdown: string) {
+export function evidenceLines(markdown: string) {
   if (markdown.length > 131072 || new TextEncoder().encode(markdown).length > 131072) throw new Error("Review is limited to 128 KiB of Markdown.");
   const source = markdown.replace(/^\uFEFF/u, "").split(/\r?\n/u);
   let start = 0;
