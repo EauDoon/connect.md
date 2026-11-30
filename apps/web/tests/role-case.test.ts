@@ -55,7 +55,7 @@ it("previews and rebases unique anchors, resetting assessments on adoption", () 
   expect(c.revision).toBe(2);
   c = refreshSource(c, moved.replace("Built five reports.", "Built six reports."));
   expect(c.rows[0].citations[0].line).toBeNull();
-  expect(uncite(c, 0, 0).rows[0].citations).toHaveLength(0);
+  expect(() => uncite(c, 0, 0)).toThrow(/decision/);
   expect(roundtrip(c)).toEqual(c);
 });
 
