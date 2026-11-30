@@ -371,6 +371,65 @@ async def test_case_review_concurrent_same_key_replays_after_bundle_lock(api_cli
         assert len(decisions) == len(receipts) == len(audit_events) == 1
 
 
+@pytest.mark.parametrize("second_request", ["matching", "different_key", "different_body"])
+async def test_case_review_recovers_receipt_committed_after_last_check(
+    api_client, monkeypatch, second_request: str
+) -> None:
+    app, client, _post_id, case_id = await seed_open_case(api_client)
+    configured(app)
+    as_principal(app, staff(MODERATOR))
+    etag = (await case_detail(client, case_id)).headers["etag"]
+    key = "case-review-winner"
+    service_decide = main_module.decide_case
+
+    async def commit_winner_then_continue(*args, **kwargs):
+        # The outer request has checked for a receipt twice. Finish an ordinary
+        # second request before the outer service refreshes its case bundle.
+        monkeypatch.setattr(main_module, "decide_case", service_decide)
+        winner = await decide_case(client, case_id, etag, key)
+        assert winner.status_code == 204, winner.text
+        assert "idempotency-replayed" not in winner.headers
+        return await service_decide(*args, **kwargs)
+
+    monkeypatch.setattr(main_module, "decide_case", commit_winner_then_continue)
+    response = await decide_case(
+        client, case_id, etag,
+        "case-review-other" if second_request == "different_key" else key,
+        action="dismiss" if second_request == "different_body" else "withhold",
+    )
+    if second_request == "matching":
+        assert response.status_code == 204, response.text
+        assert response.content == b""
+        assert response.headers["idempotency-replayed"] == "true"
+    else:
+        assert response.status_code == 409, response.text
+        assert "idempotency-replayed" not in response.headers
+        assert response.json()["detail"] == (
+            "Idempotency-Key was already used for a different request"
+            if second_request == "different_body"
+            else "moderation review conflicts with current state"
+        )
+
+    async with app.state.session_factory() as session:
+        decision = (await session.scalars(
+            select(ModerationDecision).where(ModerationDecision.case_id == case_id)
+        )).one()
+        receipt = (await session.scalars(
+            select(IdempotencyRecord).where(
+                IdempotencyRecord.idempotency_key.in_([key, "case-review-other"])
+            )
+        )).one()
+        event = (await session.scalars(
+            select(ModerationAuditEvent).where(
+                ModerationAuditEvent.case_id == case_id,
+                ModerationAuditEvent.event_type.in_(["decision_withheld", "decision_no_action"]),
+            )
+        )).one()
+        assert decision.action == "withhold"
+        assert receipt.idempotency_key == key
+        assert event.event_type == "decision_withheld"
+
+
 async def test_case_review_replay_fails_closed_on_current_fact_or_storage_tamper(
     api_client,
 ) -> None:
