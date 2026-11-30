@@ -1,0 +1,27 @@
+import { test, expect } from "@playwright/test";
+test("role brief evidence stays local, points to original lines and invalidates after edits", async ({ page }) => {
+  await page.goto("/md");
+  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
+  await source.fill("---\nname: do_not_export\n---\n## Work\nUsed structured query language.\n## Teaching\nStudied SQL.");
+  await page.getByText("Compare a role brief with this draft", { exact: true }).click();
+  await page.getByLabel(/^Requirements, one per line/).fill("! SQL | structured query language\n? Figma");
+  await page.getByRole("button", { name: "Review role evidence" }).click();
+  await expect(page.getByText(/Required phrases mentioned: 1\/1/)).toBeVisible();
+  await page.getByLabel("Section", { exact: true }).selectOption("Teaching");
+  await page.getByText("Read evidence (1 shown)", { exact: true }).click();
+  await page.getByRole("button", { name: "Line 7: Teaching" }).click();
+  await expect.poll(() => source.evaluate((node: HTMLTextAreaElement) => node.value.slice(node.selectionStart,node.selectionEnd))).toBe("Studied SQL.");
+  await page.getByLabel("Show", { exact: true }).selectOption("missing");
+  await expect(page.getByText("No literal mention", { exact: false }).first()).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download evidence index" }).click();
+  const stream = await (await download).createReadStream(), buffers: Buffer[] = [];
+  for await(const chunk of stream!) buffers.push(Buffer.from(chunk));
+  const text = Buffer.concat(buffers).toString("utf8");
+  expect(text).not.toContain("do_not_export"); expect(text).not.toContain("Studied SQL.");
+  expect(JSON.parse(text).requirements[0].citations).toEqual([7]);
+  await source.fill("Updated source");
+  await expect(page.getByText(/Inputs changed\. Run the review again/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download evidence index" })).toHaveCount(0);
+});

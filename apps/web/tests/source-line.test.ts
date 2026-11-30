@@ -9,6 +9,7 @@ it("selects the exact requested line without interpreting Markdown or exposing s
 
 it("supports blank final lines, CRLF source, and large invalid line requests", () => {
   expect(sourceLineRange("a\n", 2)).toEqual({ start: 2, end: 2 });
+  expect(sourceLineRange("a\r\nb", 1)).toEqual({ start: 0, end: 1 });
   expect(sourceLineRange("a\r\nb", 2)).toEqual({ start: 3, end: 4 });
   expect(sourceLineRange("a", Number.MAX_SAFE_INTEGER)).toBeNull();
 });

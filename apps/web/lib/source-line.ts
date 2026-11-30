@@ -7,5 +7,6 @@ export function sourceLineRange(markdown: string, line: number): { start: number
     start = end + 1;
   }
   const end = markdown.indexOf("\n", start);
-  return { start, end: end < 0 ? markdown.length : end };
+  const stop = end < 0 ? markdown.length : end;
+  return { start, end: end >= 0 && stop > start && markdown[stop - 1] === "\r" ? stop - 1 : stop };
 }
