@@ -9,6 +9,10 @@ export function readCloseout(raw: string, current: RoleCase) {
     if (error instanceof SyntaxError) throw new Error("The selected backup contains invalid JSON.");
     throw error;
   }
+  return requireCloseout(reference, current);
+}
+
+export function requireCloseout(reference: RoleCase, current: RoleCase) {
   if (!reference.closed) throw new Error("Select a backup saved after closing the case.");
   if (reference.brief !== current.brief) throw new Error("The frozen briefs differ. Select a closeout with the exact same requirements and formatting.");
   return reference;

@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { LineDiffView } from "@/components/line-diff-view";
 import { RoleCloseoutComparison } from "./role-closeout-comparison";
 import { useRoleCaseSession } from "./role-case-session";
+import { RoleCaseImport } from "./role-case-import";
+import { writePrivateBackup } from "@/lib/role-case-backup";
 import { Button } from "@/components/ui/button";
 import {
-  assess, blockers, CASE_LIMIT, cite, closeCase, compareSource, createCase, finishAction, handoff,
-  planAction, refreshSource, reopenCase, restoreCase, uncite, type Assessment, type RoleCase,
+  assess, blockers, cite, closeCase, compareSource, createCase, finishAction, handoff,
+  planAction, refreshSource, reopenCase, uncite, type Assessment, type RoleCase,
 } from "@/lib/role-case";
 
 const field = "mt-1 block w-full rounded-md border border-white/20 bg-black p-2 text-white";
@@ -42,6 +44,13 @@ function RequirementReview({ c, index, edit, onLine, stale }: {
       {!c.closed && !stale && <Button variant="secondary" onClick={() => edit(() => uncite(c, index, slot))}>Remove citation {slot + 1}</Button>}
     </li>)}</ul>
     {row.action && <p>Follow-up · {row.action.text} · {row.action.done ? "Complete" : "Open"}</p>}
+    <details><summary className="min-h-11 cursor-pointer">Requirement history</summary>
+      {c.journal.earlierUnknown && <p>This case predates requirement history. Earlier edits are unavailable.</p>}
+      {c.journal.omitted > 0 && <p>{c.journal.omitted} older events across the case have rolled off the 100-event history.</p>}
+      {c.journal.entries.some(entry => entry.row === index + 1) ?
+        <ol>{c.journal.entries.filter(entry => entry.row === index + 1).map((entry, n) => <li key={n} className="break-words">Revision {entry.revision} · {entry.operation} · {entry.status}{entry.note && " · " + entry.note}</li>)}</ol> :
+        <p>No retained events for this requirement.</p>}
+    </details>
     {!c.closed && !stale && <>
       <label className="block">Body line to cite<input className={field} type="number" min="1" step="1" value={line} onChange={e => editFields({line: e.target.value})} /></label>
       <Button variant="secondary" onClick={() => { if (edit(() => cite(c, index, Number(line)))) clearFields(["line"]); }}>Attach citation</Button>
@@ -62,10 +71,8 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
   const { active: c, commit, install: installSession, name, setName, reason, setReason,
     selected: index, setSelected: setIndex, needsBackup, pending, hasRowEdits, discardPending, markBackupRequested } = useRoleCaseSession();
   const [showDiff, setShowDiff] = useState(false);
-  const [candidate, setCandidate] = useState<RoleCase | null>(null);
   const [message, setMessage] = useState("");
   const [epoch, setEpoch] = useState(0);
-  const selection = useRef(0);
   const stale = c !== null && markdown !== c.markdown;
   const revision = useMemo(() => {
     if (!c || !stale) return null;
@@ -78,8 +85,7 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
     catch (err) { setMessage(err instanceof Error ? err.message : "Could not update the case."); return false; }
   }
   function install(next: RoleCase | null) {
-    selection.current++;
-    installSession(next); setCandidate(null); setEpoch(epoch + 1); setMessage("");
+    installSession(next); setEpoch(epoch + 1); setMessage("");
   }
   async function exportDecision(reviewed: RoleCase) {
     try {
@@ -89,27 +95,19 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
       setMessage(err instanceof Error ? err.message : "Could not export the decision.");
     }
   }
-  async function preview(file?: File) {
-    const request = ++selection.current;
-    setCandidate(null); setMessage("");
-    if (!file) return;
+  async function exportBackup(reviewed: RoleCase) {
     try {
-      if (file.size > CASE_LIMIT) throw new Error("Maximum backup size is 2 MiB.");
-      const next = restoreCase(await file.text());
-      if (selection.current === request) setCandidate(next);
-    } catch (err) {
-      if (selection.current === request) setMessage(err instanceof SyntaxError ? "The selected backup contains invalid JSON." : err instanceof Error ? err.message : "Invalid case file.");
-    }
+      const text = await writePrivateBackup(reviewed);
+      download("private-role-case.json", text, "application/json");
+      markBackupRequested(reviewed);
+    } catch (err) { setMessage(err instanceof Error ? err.message : "Could not create backup."); }
   }
   return <section className="mt-4 space-y-3 border-t border-white/15 pt-4">
     <h3 className="font-semibold text-white">Local role case</h3>
     <p>The case stays in this tab as you switch editing modes. Download a private backup to resume after a reload. It includes the complete frozen draft, requirements and saved review notes.</p>
     {!c && <><label className="block">Case name<input className={field} maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
       <Button onClick={() => edit(() => createCase(name, brief, markdown))}>Freeze draft and requirements</Button></>}
-    <label className="block">Preview private case backup<input className={field} type="file" accept=".json,application/json" onChange={e => { void preview(e.target.files?.[0]); e.target.value = ""; }} /></label>
-    {candidate && <div className="space-y-2"><p>Restore {candidate.name} · {candidate.rows.length} requirements · revision {candidate.revision} · {candidate.closed ? "closed" : "open"}. This replaces the case in memory and keeps the editor draft.</p>
-      <Button onClick={() => install(candidate)}>Restore reviewed case</Button>
-      <Button variant="secondary" onClick={() => setCandidate(null)}>Cancel restore</Button></div>}
+    <RoleCaseImport key={epoch} install={install} />
     {c && <>
       <p role="status">{needsBackup ? "Case changes need a private backup." : "This case matches the last requested or restored private backup."}{pending && " Unsubmitted fields stay in this tab. Save or discard pending row edits before closeout. Only recorded case changes enter a backup."}</p>
       {pending && <Button variant="secondary" onClick={() => { if (window.confirm("Discard all unsubmitted role review fields? Recorded case decisions stay in the case.")) discardPending(); }}>Discard unsubmitted fields</Button>}
@@ -129,7 +127,7 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
       <label className="block">{c.closed ? "Reopening reason" : "Closeout reason"}<input className={field} value={reason} maxLength={500} onChange={e => setReason(e.target.value)} /></label>
       <div className="flex flex-wrap gap-2">
         <Button disabled={hasRowEdits || (!c.closed && (issues.length > 0 || stale))} onClick={() => edit(() => c.closed ? reopenCase(c, reason) : closeCase(c, reason))}>{c.closed ? "Reopen case" : "Close reviewed case"}</Button>
-        <Button variant="secondary" onClick={() => { download("private-role-case.json", JSON.stringify(c), "application/json"); markBackupRequested(); }}>Download private case</Button>
+        <Button variant="secondary" onClick={() => void exportBackup(c)}>Download private case</Button>
         {c.closed && <Button variant="secondary" onClick={() => void exportDecision(c)}>Download decision summary</Button>}
       </div>
       {c.closed && <p>The decision summary identifies requirements by position in the frozen brief and includes SHA-256 fingerprints of the source and brief, assessments, line numbers and follow-up completion.</p>}

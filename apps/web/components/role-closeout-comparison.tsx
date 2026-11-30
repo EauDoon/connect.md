@@ -2,8 +2,9 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CASE_LIMIT, type RoleCase } from "@/lib/role-case";
-import { compareCloseout, readCloseout } from "@/lib/role-closeout-comparison";
+import { type RoleCase } from "@/lib/role-case";
+import { openPrivateBackup } from "@/lib/role-case-backup";
+import { compareCloseout, requireCloseout } from "@/lib/role-closeout-comparison";
 
 function lineList(lines: (number | null)[]) {
   return lines.length ? lines.map(line => line ?? "unresolved").join(", ") : "none";
@@ -25,9 +26,8 @@ export function RoleCloseoutComparison({ current }: { current: RoleCase }) {
     clear();
     const request = selection.current;
     try {
-      if (file.size > CASE_LIMIT) throw new Error("Maximum backup size is 2 MiB.");
-      const text = await file.text();
-      if (request === selection.current) setReference(readCloseout(text, current));
+      const {reviewed} = await openPrivateBackup(file);
+      if (request === selection.current) setReference(requireCloseout(reviewed, current));
     } catch (cause) {
       if (request === selection.current) setError(cause instanceof Error ? cause.message : "Could not read the closeout.");
     }
