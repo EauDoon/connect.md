@@ -32,7 +32,7 @@ test("close, restore and revise a private role case in the editor", async ({ pag
   const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
   await source.fill("## Work\nBuilt five private reports.");
   await page.getByText("Compare a role brief with this draft", { exact: true }).click();
-  await page.getByLabel(/^Requirements, one per line/).fill("business analysis");
+  await page.getByLabel(/^Requirements, one per line/).fill("business analysis\n? facilitation");
   await page.getByRole("button", {name: "Open role case workspace"}).click();
   await expect(page.getByLabel("Case name", {exact: true})).toBeVisible();
   await page.context().setOffline(true);
@@ -42,9 +42,18 @@ test("close, restore and revise a private role case in the editor", async ({ pag
   await expect(close).toBeDisabled();
   await page.getByLabel("Body line to cite").fill("2");
   await page.getByRole("button", {name: "Attach citation"}).click();
-  await page.getByLabel("Assessment", {exact: true}).selectOption("supported");
+  await page.getByRole("combobox", {name: "Assessment", exact: true}).selectOption("supported");
   await page.getByLabel("Assessment rationale").fill("private rationale");
   await page.getByRole("button", {name: "Save assessment"}).click();
+  const requirement = page.getByRole("combobox", {name: "Case requirement"});
+  await requirement.selectOption("1");
+  await page.getByRole("combobox", {name: "Assessment", exact: true}).selectOption("gap");
+  await page.getByLabel("Assessment rationale").fill("no example yet");
+  await page.getByRole("button", {name: "Save assessment"}).click();
+  await page.getByLabel("Follow-up action").fill("private action");
+  await page.getByRole("button", {name: "Set follow-up"}).click();
+  await expect(close).toBeDisabled();
+  await page.getByRole("button", {name: "Complete follow-up"}).click();
   await page.getByLabel("Closeout reason").fill("private reason");
   await close.click();
   async function readDownload(label: string) {
