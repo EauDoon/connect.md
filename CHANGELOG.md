@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Local maintenance
 
+- The Markdown code editor synchronizes external replacements against the latest draft so a delayed render cannot overwrite a newer keystroke.
+
 - Appeal review reconciles a matching committed idempotency receipt after an ordinary concurrent state conflict. Different keys and request bodies still conflict; receipt and reviewer checks remain required.
 
 - Update the production and test Python locks to Soup Sieve 4.1.1 to clear dependency audit findings. The guest web application and its dependency lock are unchanged by this dependency update.
