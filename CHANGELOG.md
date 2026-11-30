@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Local role cases keep a bounded requirement history and checksum their private backups. Restoration previews changes, recognizes earlier v2 files, rejects stale confirmations and can recover the frozen source with one undo.
+
 - Role cases now survive Guided and Markdown Mode navigation in one tab, indicate which changes need a backup, and compare a chosen prior closeout with current evidence.
 
 - Local role case format v2 adds contextual citations, human assessments, gap follow-up, revision reconciliation, closeout, and private backup recovery in Markdown Mode.
