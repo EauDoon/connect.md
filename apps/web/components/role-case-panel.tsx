@@ -5,6 +5,7 @@ import { evidenceLines, headingLabel } from "@/lib/role-brief";
 import { LineDiffView } from "@/components/line-diff-view";
 import { RoleCloseoutComparison } from "./role-closeout-comparison";
 import { useRoleCaseSession } from "./role-case-session";
+import { RoleDecisionVerification } from "./role-decision-verification";
 import { RoleCaseImport } from "./role-case-import";
 import { writePrivateBackup } from "@/lib/role-case-backup";
 import { Button } from "@/components/ui/button";
@@ -152,6 +153,7 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
     {!c && <><label className="block">Case name<input className={field} maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
       <Button onClick={() => edit(() => createCase(name, brief, markdown))}>Freeze draft and requirements</Button></>}
     <RoleCaseImport key={epoch} install={install} />
+    <RoleDecisionVerification />
     {c && <>
       <p role="status">{needsBackup ? "Case changes need a private backup." : "This case matches the last requested or restored private backup."}{pending && " Unsubmitted fields stay in this tab. Save or discard pending row edits before closeout. Only recorded case changes enter a backup."}</p>
       {pending && <Button variant="secondary" onClick={() => { if (window.confirm("Discard all unsubmitted role review fields? Recorded case decisions stay in the case.")) discardPending(); }}>Discard unsubmitted fields</Button>}
@@ -172,8 +174,11 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
           <Button variant="secondary" aria-expanded={showDiff} onClick={() => setShowDiff(!showDiff)}>{showDiff ? "Hide source changes" : "Compare source changes"}</Button>
           {showDiff && <LineDiffView before={c.markdown} after={markdown} label="Role case source changes" beforeTitle="Frozen draft" afterTitle="Editor draft" />}
           {!c.closed && <Button variant="secondary" disabled={pending} onClick={() => edit(() => refreshSource(c, markdown))}>Adopt revised draft</Button>}</> : <p>{revision.error}</p>}
-        <Button variant="secondary" onClick={() => download("role-case-source.md", c.markdown, "text/markdown")}>Download frozen source</Button>
       </section>}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" onClick={() => download("role-requirements.txt", c.brief, "text/plain")}>Download frozen requirements</Button>
+        <Button variant="secondary" onClick={() => download("role-case-source.md", c.markdown, "text/markdown")}>Download frozen source</Button>
+      </div>
       <label className="block">Case requirement<select className={field} value={index} onChange={e => setIndex(Number(e.target.value))}>
         {c.rows.map((row, i) => <option key={i} value={i}>{i + 1}. {row.term} · {row.status}</option>)}</select></label>
       <RequirementReview key={[epoch,index,c.revision,c.rows[index].status,c.closed].join("/")} c={c} index={index} edit={edit} onLine={onLine} stale={stale} />

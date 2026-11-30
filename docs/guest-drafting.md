@@ -191,3 +191,35 @@ are retained across the entire case. The history displays an omission count
 after that limit and identifies unavailable pre-upgrade edits. Private backups
 include these notes. The minimized decision summary contains only its existing
 assessment, citation, follow-up and fingerprint fields.
+
+### Verify a received decision
+
+In Markdown Mode, expand **Compare a role brief with this draft**, open the
+role case workspace, then choose **Verify a decision summary**. A recipient
+can start with an empty workspace. Select the version 2 decision JSON, choose
+the comparison files, and press **Check selected files**.
+
+- **Frozen requirements and Markdown** checks the SHA-256 fingerprints of the
+  exact UTF-8 files. It also checks the number and priority of requirements
+  and whether each cited line is eligible body text. Owners can download both
+  original files from any open or closed case. Line endings, byte-order marks
+  and trailing whitespace affect the hashes. A matching reference can still
+  accompany an edited assessment or an unrelated eligible line.
+- **Closed private case backup** reads the selected archive locally, verifies
+  its checksum when present, and regenerates the minimized decision. It
+  compares both hashes, the source revision, every row, its priority,
+  assessment, ordered line numbers, and follow-up completion. Earlier raw
+  version 2 archives remain readable and display their missing-checksum
+  status. A changed current archive or an open case cannot establish a match.
+
+The chosen files define the reference. Matching results do not identify the
+author, establish the origin of a backup, or judge the quality of the evidence.
+A private archive includes the entire frozen source and review notes. Owners
+can perform the complete check themselves without sharing that archive.
+Results show field names and row positions. The verifier keeps selections
+in this view, performs no network requests or browser-storage writes, and
+leaves the active editor and case alone. Changing an input clears the previous
+result. **Clear selected files** releases the selected files and result.
+
+The decision JSON is limited to 24 KiB, frozen requirements to 6,000 characters,
+frozen Markdown to 128 KiB and private archives to 2 MiB.
