@@ -2,6 +2,7 @@
 
 import React, { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { RoleCaseSession } from "@/components/role-case-session";
 import { useConnectmdAuth } from "@/components/auth-provider";
 import { PROFILE_RESUME_MAX_UTF8_BYTES, documentIdentifier, profileStarter, type DocumentKind, type HumanFields, normaliseDraftSource, normaliseMarkdown, starterFor, switchDocumentKind } from "@/lib/markdown";
 import { type DocumentResponse } from "@/lib/api";
@@ -343,7 +344,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     getDraftSnapshot
   }), [editorLayout, editorInterface, setEditorLayout, setEditorInterface, sourceLineRequest, requestSourceLine, previousDraft, undoReplacement, discardUndo, restoreRecovery, checkpoints, saveCheckpoint, renameCheckpoint, restoreCheckpoint, removeCheckpoint, getDraftSnapshot, guidedReferenceChoices, humanStage, hydrateSavedDocument, kind, lineage, localDownloadReceipt, markdown, maskDraft, recordLocalDownload, recordSavedDocument, replaceDraft, replaceMarkdown, revision, savedDocument, setGuidedReferenceChoices, setHumanStage, setKind, setMarkdown]);
 
-  return <DraftContext.Provider key={authBoundary} value={value}>{children}</DraftContext.Provider>;
+  return <DraftContext.Provider key={authBoundary} value={value}><RoleCaseSession>{children}</RoleCaseSession></DraftContext.Provider>;
 }
 
 export function useDraft() {
