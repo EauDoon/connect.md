@@ -1,3 +1,4 @@
+import { appendReview, emptyJournal, readJournal, type ReviewEvent, type ReviewJournal } from "./role-case-journal";
 import { sourceFingerprint } from "./source-fingerprint";
 import { evidenceLines, parseRequirements } from "./role-brief";
 
@@ -13,7 +14,7 @@ export type CaseRow = {
 type Entry = { event: "opened" | "refreshed" | "closed" | "reopened"; reason: string; revision: number };
 export type RoleCase = {
   version: 2; name: string; brief: string; markdown: string; rows: CaseRow[];
-  closed: boolean; history: Entry[]; revision: number;
+  closed: boolean; history: Entry[]; revision: number; journal: ReviewJournal;
 };
 
 function check(condition: unknown, message: string): asserts condition {
@@ -30,27 +31,30 @@ export function createCase(name: string, brief: string, markdown: string): RoleC
   const rows = parseRequirements(brief).map(({ term, required }): CaseRow => ({
     term, required, status: "unreviewed", citations: [], action: null, rationale: "",
   }));
-  return { version: 2, name, brief, markdown, rows, closed: false, revision: 1,
+  return { version: 2, name, brief, markdown, rows, closed: false, revision: 1, journal: emptyJournal(false),
     history: [{ event: "opened", reason: "", revision: 1 }] };
 }
 
-function editRow(c: RoleCase, index: number, change: (row: CaseRow) => CaseRow): RoleCase {
+function editRow(c: RoleCase, index: number, operation: ReviewEvent["operation"], note: string, change: (row: CaseRow) => CaseRow): RoleCase {
   check(!c.closed, "Reopen the case to edit it.");
   check(Number.isInteger(index) && index >= 0 && index < c.rows.length, "Unknown requirement.");
-  return { ...c, rows: c.rows.map((row, i) => i === index ? change(row) : row) };
+  const updated = change(c.rows[index]);
+  const journal = appendReview(c.journal, [{row: index + 1, revision: c.revision, operation, note, status: updated.status}]);
+  return { ...c, journal, rows: c.rows.map((row, i) => i === index ? updated : row) };
 }
 
 export function cite(c: RoleCase, index: number, line: number) {
   const source = evidenceLines(c.markdown).rows.find(row => row.line === line);
   check(source && source.text.length <= 500, "Choose a body text line of at most 500 characters.");
-  return editRow(c, index, row => {
+  return editRow(c, index, "citation added", "Attached line " + line, row => {
     check(row.citations.length < 4 && !row.citations.some(item => item.line === line), "Use up to four distinct citations.");
     return { ...row, status: "unreviewed", rationale: "", citations: [...row.citations, { line, text: source.text }] };
   });
 }
 
 export function uncite(c: RoleCase, index: number, slot: number) {
-  return editRow(c, index, row => {
+  const line = c.rows[index]?.citations[slot]?.line;
+  return editRow(c, index, "citation removed", line ? "Removed line " + line : "Removed unresolved citation", row => {
     check(Number.isInteger(slot) && slot >= 0 && slot < row.citations.length, "Unknown citation.");
     return { ...row, status: "unreviewed", rationale: "", citations: row.citations.filter((_, i) => i !== slot) };
   });
@@ -59,7 +63,7 @@ export function uncite(c: RoleCase, index: number, slot: number) {
 export function assess(c: RoleCase, index: number, status: Assessment, rationale: string) {
   check(statuses.includes(status), "Unknown assessment.");
   check(status === "unreviewed" || bounded(rationale, 500), "Give a rationale of 1–500 printable characters.");
-  return editRow(c, index, row => {
+  return editRow(c, index, "assessment saved", status === "unreviewed" ? "" : rationale, row => {
     check(status !== "supported" || row.citations.some(item => item.line !== null), "Cite a current body line before marking this supported.");
     return { ...row, status, rationale: status === "unreviewed" ? "" : rationale };
   });
@@ -67,11 +71,11 @@ export function assess(c: RoleCase, index: number, status: Assessment, rationale
 
 export function planAction(c: RoleCase, index: number, text: string) {
   check(bounded(text, 500), "Describe the follow-up in 1–500 printable characters.");
-  return editRow(c, index, row => ({ ...row, action: { text, done: false } }));
+  return editRow(c, index, "follow-up set", text, row => ({ ...row, action: { text, done: false } }));
 }
 
 export function finishAction(c: RoleCase, index: number, done: boolean) {
-  return editRow(c, index, row => {
+  return editRow(c, index, done ? "follow-up completed" : "follow-up reopened", "", row => {
     check(row.action, "Set a follow-up first.");
     return { ...row, action: { ...row.action, done } };
   });
@@ -115,7 +119,10 @@ function record(c: RoleCase, event: Entry["event"], reason: string): RoleCase {
 export function refreshSource(c: RoleCase, markdown: string) {
   check(!c.closed && markdown !== c.markdown, "Refresh requires an open case and a changed draft.");
   const { rows } = reconcile(c, markdown);
-  return record({ ...c, markdown, rows, revision: c.revision + 1 }, "refreshed", "");
+  const revision = c.revision + 1;
+  const journal = appendReview(c.journal, rows.map((row, index) => ({row: index + 1, revision,
+    operation: "source revised", status: row.status, note: "Reassess against the adopted source."})));
+  return record({ ...c, markdown, rows, journal, revision }, "refreshed", "");
 }
 
 export function blockers(c: RoleCase): string[] {
@@ -201,5 +208,6 @@ export function restoreCase(raw: string): RoleCase {
     return { event: event as Entry["event"], reason: entry.reason as string, revision: c.revision };
   });
   check(value.revision === c.revision && value.closed === c.closed && (!c.closed || !blockers(c).length), "Invalid closeout state.");
+  c.journal = readJournal(value.journal, c.rows.length, c.revision);
   return c;
 }
