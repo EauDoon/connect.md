@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Assessment, RoleCase } from "@/lib/role-case";
 
 type ReviewFields = { line?: string; status?: Assessment; rationale?: string; action?: string };
@@ -16,7 +16,14 @@ function useCaseState() {
   const [reason, setReason] = useState("");
   const [fields, setFields] = useState<Record<number, ReviewFields>>({});
 
+  const latest = useRef(active);
+  const reviewToken = useMemo(() => ({active, reason, fields, name, brief}), [active, reason, fields, name, brief]);
+  function markBackupRequested(expected: RoleCase) {
+    if (latest.current === expected) setNeedsBackup(false);
+  }
+
   function commit(next: RoleCase) {
+    latest.current = next;
     setActive(next);
     setNeedsBackup(true);
     if (next.revision !== active?.revision || next.closed !== active?.closed) {
@@ -25,6 +32,7 @@ function useCaseState() {
     }
   }
   function install(next: RoleCase | null) {
+    latest.current = next;
     setActive(next);
     setNeedsBackup(false);
     setFields({});
@@ -52,7 +60,7 @@ function useCaseState() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [needsBackup, pending]);
   function discardPending() { setFields({}); setReason(""); }
-  return { discardPending, active, needsBackup, pending, hasRowEdits, commit, install, markBackupRequested: () => setNeedsBackup(false),
+  return { discardPending, active, needsBackup, pending, hasRowEdits, commit, install, markBackupRequested, reviewToken,
     visible, setVisible, name, setName, brief, setBrief, selected, setSelected, reason, setReason,
     fields: fields[selected] ?? {}, editFields, clearFields };
 }

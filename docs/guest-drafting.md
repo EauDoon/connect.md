@@ -114,9 +114,8 @@ navigation outside the guest editors clears the case. Save changes with the
 assessment and follow-up controls before requesting a download. An export
 request marks the recorded case as backed up; verify the file on your device.
 The backup excludes unfinished form inputs and temporary comparison files.
-It contains the entire frozen source, citations, requirements and notes.
-To resume, preview the backup and select **Restore reviewed case**. Restore
-keeps the editor draft intact. If the frozen source differs, you can download
+It contains the entire frozen source, citations, requirements, private notes and retained requirement history.
+To resume, preview the backup and select **Restore reviewed case**. Restore keeps the editor draft intact by default. If the frozen source differs, you can download
 it separately or compare and adopt the current editor draft. The closed
 decision summary binds the exact UTF-8 source and brief with SHA-256 hashes and includes requirement positions, priorities, assessments,
 line numbers and follow-up completion. Pair it with the matching revision
@@ -136,3 +135,38 @@ comparison identifies source differences and changes to assessments, cited
 lines, rationale, and follow-ups by requirement position. It does not establish
 common case history. Clear the comparison or leave Markdown Mode to forget the
 reference. Comparing a backup does not restore it or change either case.
+
+
+### Review and recover a private backup
+
+**Preview private case backup** validates UTF-8, the 2 MiB file limit, the
+frozen brief, citation anchors, lifecycle and review history. Current
+downloads include a SHA-256 checksum of the JSON payload. Object key order
+and JSON formatting may change without invalidating the checksum. It detects
+accidental changes. Anyone able to edit a file can regenerate its checksum.
+A decision summary, v1 evidence index, corrupt archive or partly missing
+integrity metadata cannot restore a case.
+
+Raw v2 backups created by the previous editor have neither a checksum nor a
+requirement journal. These display **Legacy backup without a checksum**.
+Preview the name, revision, requirements count and whether its frozen source
+matches the editor. **Compare backup source** shows the differences when
+the current buffer fits the comparison limit. A new private download adds
+the checksum and records the older history as unknown. Older v2 readers can
+open the current case fields and may drop the extensions if they resave it.
+
+Confirm replacement of an existing case, including pending fields. An editor
+change or change to the current review after inspection disables the previous
+restore. **Review backup again** compares against the new state and clears the
+prior selections. Restore defaults to keeping the editor text. **Also restore
+the frozen source to the editor** is available for an LF-canonical backup and
+a current editor buffer of at most 128 KiB. That choice replaces the single
+undo slot with the previous editor text. Use **Session recovery → Undo draft
+replacement** to bring it back independently of the restored case.
+
+**Requirement history** shows the selected row's citation changes, assessments
+and rationale, follow-ups, and source revision changes. The newest 100 events
+are retained across the entire case. The history displays an omission count
+after that limit and identifies unavailable pre-upgrade edits. Private backups
+include these notes. The minimized decision summary contains only its existing
+assessment, citation, follow-up and fingerprint fields.
