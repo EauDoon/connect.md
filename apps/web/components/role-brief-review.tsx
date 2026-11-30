@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { useRoleCaseSession } from "./role-case-session";
 import { Button } from "@/components/ui/button";
 import { reviewRole, roleReceipt, type RoleReport } from "@/lib/role-brief";
 
@@ -9,8 +10,8 @@ const RoleCasePanel = dynamic(() => import("./role-case-panel"));
 
 type Saved = { markdown: string; brief: string; scope: string | null; report: RoleReport };
 export function RoleBriefReview({ markdown, onLine }: { markdown: string; onLine: (line: number) => void }) {
-  const [caseVisible, setCaseVisible] = useState(false);
-  const [brief, setBrief] = useState("");
+  const { active, visible: caseVisible, setVisible: setCaseVisible, brief, setBrief } = useRoleCaseSession();
+  const [expanded, setExpanded] = useState(Boolean(active));
   const [saved, setSaved] = useState<Saved | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
@@ -26,7 +27,7 @@ export function RoleBriefReview({ markdown, onLine }: { markdown: string; onLine
     link.href = url; link.download = "role-evidence.json"; link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <details className="rounded-2xl border border-white/10 p-4 text-sm text-mist">
+  return <details open={expanded} onToggle={event => setExpanded(event.currentTarget.open)} id="role-case-review" className="rounded-2xl border border-white/10 p-4 text-sm text-mist">
     <summary className="min-h-11 cursor-pointer font-semibold text-white">Compare a role brief with this draft</summary>
     <p className="my-3">Look for exact phrases in the body, without uploading either document. A mention is not proof of experience. A missing phrase is not a missing skill.</p>
     <label className="block">Requirements, one per line. Start preferred items with ? and separate alternate phrases with |.

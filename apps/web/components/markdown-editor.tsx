@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { loader } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
 import { Code2, Eye, FileWarning, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,12 +30,47 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 });
 
 export function MarkdownEditor() {
-  const { kind, markdown, replaceMarkdown, setMarkdown, sourceLineRequest, requestSourceLine, editorLayout, setEditorLayout, editorInterface, setEditorInterface } = useDraft();
+  const { kind, markdown, replaceMarkdown, setMarkdown, sourceLineRequest, requestSourceLine, getDraftSnapshot, editorLayout, setEditorLayout, editorInterface, setEditorInterface } = useDraft();
   const issues = useMemo(() => validateDraft(markdown, kind), [kind, markdown]);
   const emptyDraft = isEmptyDraft(markdown);
   const plainEditor = editorInterface === "plain";
   const setPlainEditor = useCallback((plain: boolean) => setEditorInterface(plain ? "plain" : "code"), [setEditorInterface]);
   const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const codeRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const applyingExternalSource = useRef(false);
+  const syncCodeFromDraft = useCallback(() => {
+    const code = codeRef.current;
+    const model = code?.getModel();
+    if (!code || !model) return;
+    const snapshot = getDraftSnapshot();
+    if (!snapshot || model.getValue() === snapshot.markdown) return;
+    // Read the provider's current buffer. A render that started before a
+    // newer keystroke must never replace that keystroke with its old props.
+    applyingExternalSource.current = true;
+    try {
+      code.pushUndoStop();
+      code.executeEdits("draft replacement", [{range: model.getFullModelRange(), text: snapshot.markdown, forceMoveMarkers: true}]);
+      code.pushUndoStop();
+    } finally {
+      applyingExternalSource.current = false;
+    }
+  }, [getDraftSnapshot]);
+  const attachCodeEditor = useCallback((code: editor.IStandaloneCodeEditor) => {
+    codeRef.current = code;
+    syncCodeFromDraft();
+    const edits = code.onDidChangeModelContent(() => {
+      if (!applyingExternalSource.current) setMarkdown(code.getValue());
+    });
+    code.onDidDispose(() => {
+      edits.dispose();
+      if (codeRef.current === code) codeRef.current = null;
+    });
+  }, [setMarkdown, syncCodeFromDraft]);
+  useEffect(() => {
+    // A model-originated edit is already applied. Only external changes
+    // need the authoritative snapshot and an undoable model transaction.
+    if (codeRef.current && codeRef.current.getValue() !== markdown) syncCodeFromDraft();
+  }, [markdown, syncCodeFromDraft]);
   const [selectionOffset, setSelectionOffset] = useState<number | null>(null);
   const [selectionEnd, setSelectionEnd] = useState<number | null>(null);
   useEffect(() => {
@@ -98,8 +134,8 @@ export function MarkdownEditor() {
                 height="540px"
                 language="markdown"
                 theme="vs-dark"
-                value={markdown}
-                onChange={(value) => setMarkdown(value ?? "")}
+                defaultValue={markdown}
+                onMount={attachCodeEditor}
                 options={{
                   minimap: { enabled: false },
                   fontSize: 14,
@@ -107,6 +143,9 @@ export function MarkdownEditor() {
                   wordWrap: "on",
                   scrollBeyondLastLine: false,
                   padding: { top: 18, bottom: 18 },
+                  // Use Monaco's textarea input for reliable keyboard ordering
+                  // while the draft and its preview are being updated.
+                  editContext: false,
                   accessibilitySupport: "on",
                   tabSize: 2
                 }}

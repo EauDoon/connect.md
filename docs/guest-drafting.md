@@ -100,7 +100,20 @@ record a reason and close the case. Reopen with a reason to amend it. The
 history records opening, revisions, closure and reopening. This local record
 can be edited outside the application and does not authenticate a reviewer.
 
-Download the **private case** before leaving Markdown Mode or reloading.
+Switch between Guided and Markdown Mode in the same tab to retain your active
+case, selected requirement and in-progress review fields. **Resume role case**
+in Guided Mode returns to the review. Back and forward navigation between the
+two editors works the same way. Leaving the guest editors for another site
+route, a full reload, closing the tab or changing account context clears this
+memory. A role case does not use browser storage or change a live account.
+
+Download the **private case** before leaving the guest editors or reloading.
+The browser requests confirmation on a full page exit with unbacked case
+changes or unsubmitted review fields, subject to its own settings. In-app
+navigation outside the guest editors clears the case. Save changes with the
+assessment and follow-up controls before requesting a download. An export
+request marks the recorded case as backed up; verify the file on your device.
+The backup excludes unfinished form inputs and temporary comparison files.
 It contains the entire frozen source, citations, requirements and notes.
 To resume, preview the backup and select **Restore reviewed case**. Restore
 keeps the editor draft intact. If the frozen source differs, you can download
@@ -112,3 +125,14 @@ of the role brief if the recipient needs to identify those positions.
 Existing v1 evidence indices remain readable as standalone reports. They
 lack source and reviewer decisions. Start a v2 case from the original brief
 and draft. The case format is independent of the repository source version.
+
+
+### Compare a prior closeout
+
+Select a closed v2 private backup under **Compare a prior closeout**.
+The frozen brief must match the current brief exactly, including whitespace.
+The reference may come from a different case that used the same brief. The
+comparison identifies source differences and changes to assessments, cited
+lines, rationale, and follow-ups by requirement position. It does not establish
+common case history. Clear the comparison or leave Markdown Mode to forget the
+reference. Comparing a backup does not restore it or change either case.

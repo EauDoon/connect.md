@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Local maintenance
 
+- The Markdown code editor synchronizes external replacements against the latest draft so a delayed render cannot overwrite a newer keystroke.
+
 - Appeal review reconciles a matching committed idempotency receipt after an ordinary concurrent state conflict. Different keys and request bodies still conflict; receipt and reviewer checks remain required.
 
 - Update the production and test Python locks to Soup Sieve 4.1.1 to clear dependency audit findings. The guest web application and its dependency lock are unchanged by this dependency update.
@@ -16,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Line comparison rejects negative, fractional and non-finite context sizes before constructing hunks; very large valid context sizes are bounded to the input.
 
 ### Added
+
+- Role cases now survive Guided and Markdown Mode navigation in one tab, indicate which changes need a backup, and compare a chosen prior closeout with current evidence.
 
 - Local role case format v2 adds contextual citations, human assessments, gap follow-up, revision reconciliation, closeout, and private backup recovery in Markdown Mode.
 

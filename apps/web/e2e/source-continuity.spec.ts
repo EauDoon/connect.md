@@ -60,6 +60,21 @@ for (const [kind, starter] of [["profile", profileStarter], ["resume", resumeSta
     await expect(page.getByRole("status").filter({ hasText: "Opened reopened.md" })).toBeVisible();
     await expect(source).toHaveValue(expected);
 
+    // A replacement while Monaco is mounted must update the model and stay
+    // undoable in that editor's own history.
+    await page.getByRole("radio", { name: "Code editor", exact: true }).check();
+    await expect(code).toBeVisible();
+    const replacement = expected.replaceAll("Casey Example", "Casey Revision");
+    page.once("dialog", dialog => dialog.accept());
+    await openMarkdown(page, Buffer.from(replacement), "revision.md");
+    await expect(page.getByRole("status").filter({hasText: "Opened revision.md"})).toBeVisible();
+    await code.focus();
+    await code.press("ControlOrMeta+Home");
+    await expect(page.locator(".monaco-editor .view-lines").first()).toContainText("Casey Revision");
+    await code.press("ControlOrMeta+z");
+    await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+    await expect(source).toHaveValue(expected);
+
     await openMarkdown(page, Buffer.from([0xc3, 0x28]), "invalid.md");
     await expect(page.getByRole("alert").filter({ hasText: "valid UTF-8" })).toBeVisible();
     await expect(source).toHaveValue(expected);
