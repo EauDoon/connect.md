@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Role cases now survive Guided and Markdown Mode navigation in one tab, indicate which changes need a backup, and compare a chosen prior closeout with current evidence.
+
 - Local role case format v2 adds contextual citations, human assessments, gap follow-up, revision reconciliation, closeout, and private backup recovery in Markdown Mode.
 
 - A weekly `Dependency audit` workflow repeats the production npm audit and the production pip-audit against `main`, so advisories published between pushes fail on `main` instead of first appearing on unrelated pull requests.

@@ -1,0 +1,79 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Assessment, RoleCase } from "@/lib/role-case";
+
+type ReviewFields = { line?: string; status?: Assessment; rationale?: string; action?: string };
+
+function useCaseState() {
+  const [active, setActive] = useState<RoleCase | null>(null);
+  const [needsBackup, setNeedsBackup] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [brief, setBrief] = useState("");
+  const [name, setName] = useState("");
+  const [selected, setSelected] = useState(0);
+  const [reason, setReason] = useState("");
+  const [fields, setFields] = useState<Record<number, ReviewFields>>({});
+
+  function commit(next: RoleCase) {
+    setActive(next);
+    setNeedsBackup(true);
+    if (next.revision !== active?.revision || next.closed !== active?.closed) {
+      setReason("");
+      setFields({});
+    }
+  }
+  function install(next: RoleCase | null) {
+    setActive(next);
+    setNeedsBackup(false);
+    setFields({});
+    setReason("");
+    setSelected(0);
+    setName(next?.name ?? "");
+    setBrief(next?.brief ?? "");
+  }
+  function editFields(changes: ReviewFields) {
+    setFields(previous => ({ ...previous, [selected]: { ...previous[selected], ...changes } }));
+  }
+  function clearFields(keys: (keyof ReviewFields)[]) {
+    setFields(previous => {
+      const next = { ...previous[selected] };
+      for (const key of keys) delete next[key];
+      return { ...previous, [selected]: next };
+    });
+  }
+  const hasRowEdits = Object.values(fields).some(row => Object.keys(row).length > 0);
+  const pending = !!active && (reason !== "" || hasRowEdits);
+  useEffect(() => {
+    if (!needsBackup && !pending) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [needsBackup, pending]);
+  function discardPending() { setFields({}); setReason(""); }
+  return { discardPending, active, needsBackup, pending, hasRowEdits, commit, install, markBackupRequested: () => setNeedsBackup(false),
+    visible, setVisible, name, setName, brief, setBrief, selected, setSelected, reason, setReason,
+    fields: fields[selected] ?? {}, editFields, clearFields };
+}
+
+const Session = createContext<ReturnType<typeof useCaseState> | null>(null);
+
+// Mounted below the existing identity-keyed draft boundary. Replacing that
+// boundary drops the case and all transient forms before the next render.
+export function RoleCaseSession({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const guestEditor = path === "/md" || path === "/human";
+  return <CaseStateProvider key={guestEditor ? "editor" : "outside"}>{children}</CaseStateProvider>;
+}
+
+function CaseStateProvider({ children }: { children: ReactNode }) {
+  const state = useCaseState();
+  return <Session.Provider value={state}>{children}</Session.Provider>;
+}
+
+export function useRoleCaseSession() {
+  const state = useContext(Session);
+  if (!state) throw new Error("Role case tools require a guest drafting session.");
+  return state;
+}

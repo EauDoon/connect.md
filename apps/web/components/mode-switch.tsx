@@ -5,6 +5,7 @@ import { Braces, Sparkles } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import React from "react";
 
+import { useRoleCaseSession } from "@/components/role-case-session";
 import { useDraft } from "@/components/draft-provider";
 import { LocalMarkdownFileOpen } from "@/components/local-markdown-file-open";
 import { DraftCheckpoints } from "@/components/draft-checkpoints";
@@ -18,7 +19,8 @@ const editingModes = [
 ];
 
 export function ModeSwitch({ mode, onBeforeNavigate }: { mode: "human" | "md"; onBeforeNavigate?: () => void }) {
-  const { markdown } = useDraft();
+  const { markdown, editorLayout, setEditorLayout } = useDraft();
+  const { active: roleCase, needsBackup } = useRoleCaseSession();
   const reducedMotion = useReducedMotion();
   const draftSize = new TextEncoder().encode(markdown).length;
   return (
@@ -42,6 +44,13 @@ export function ModeSwitch({ mode, onBeforeNavigate }: { mode: "human" | "md"; o
         <LocalMarkdownFileOpen />
       </div>
     </div>
+    {mode === "human" && roleCase && <div className="flex flex-wrap items-center gap-3 border-b border-white/10 px-5 py-2 text-sm">
+      <span className="min-w-0 break-words">Role case · {roleCase.name} · {roleCase.closed ? "Closed" : "Open"}{needsBackup && " · Backup needed"}</span>
+      <Link href="/md#role-case-review" onClick={() => {
+        onBeforeNavigate?.();
+        if (editorLayout === "source") setEditorLayout("split");
+      }} className="inline-flex min-h-11 items-center text-acid underline">Resume role case</Link>
+    </div>}
     <DraftCheckpoints onBeforeAction={onBeforeNavigate} />
     <PasteMarkdown onBeforeAction={onBeforeNavigate} />
     <SessionRecovery onBeforeAction={onBeforeNavigate} />

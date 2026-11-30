@@ -65,7 +65,8 @@ describe("navigation accessibility", () => {
 
   it("uses ordinary current-page navigation semantics for cross-route editing modes", async () => {
     const { ModeSwitch } = await import("../components/mode-switch");
-    const markup = renderToStaticMarkup(createElement(ModeSwitch, { mode: "human" }));
+    const { RoleCaseSession } = await import("../components/role-case-session");
+    const markup = renderToStaticMarkup(createElement(RoleCaseSession, null, createElement(ModeSwitch, { mode: "human" })));
     expect(markup).toContain('<nav class="mt-2 inline-flex');
     expect(markup).toContain('aria-label="Editing mode. Switching views keeps the current canonical draft."');
     expect(markup).toContain('href="/human"');
