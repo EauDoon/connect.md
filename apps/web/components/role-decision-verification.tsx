@@ -74,7 +74,7 @@ export function RoleDecisionVerification() {
       <p>Choose a minimized decision and the files you want to check it against. Files are read in this view. Your editor and active case stay separate.</p>
       {fileInput("summary", "Decision summary file", ".json,application/json")}
       <label className="block">Check against
-        <select className="mt-1 block w-full rounded-md border border-white/20 bg-black p-2"
+        <select aria-label="Check against" className="mt-1 block w-full rounded-md border border-white/20 bg-black p-2"
           value={mode} onChange={event => changeMode(event.target.value as Mode)}>
           <option value="sources">Frozen requirements and Markdown</option>
           <option value="backup">Closed private case backup</option>
