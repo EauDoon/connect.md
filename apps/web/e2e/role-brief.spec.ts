@@ -132,7 +132,9 @@ test("resume a local role case across guest modes and recover it after leaving t
   const file = {name: "closed.json", mimeType: "application/json", buffer: Buffer.concat(chunks)};
   await expect.poll(warning).toBe(false);
   await page.getByRole("link", {name: "Continue in Guided"}).click();
+  await expect(page.getByRole("link", {name: "Resume role case"})).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL(/\/md(?:#.*)?$/);
   await expect(closed).toBeVisible();
   await page.getByLabel("Reopening reason").fill("New rationale");
   await button("Reopen case").click();

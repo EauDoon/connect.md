@@ -61,11 +61,11 @@ const Session = createContext<ReturnType<typeof useCaseState> | null>(null);
 
 // Mounted below the existing identity-keyed draft boundary. Replacing that
 // boundary drops the case and all transient forms before the next render.
-export function RoleCaseSession({ children }: { children: ReactNode }) {
+export const RoleCaseSession = React.memo(function RoleCaseSession({ children }: { children: ReactNode }) {
   const path = usePathname();
   const guestEditor = path === "/md" || path === "/human";
   return <CaseStateProvider key={guestEditor ? "editor" : "outside"}>{children}</CaseStateProvider>;
-}
+});
 
 function CaseStateProvider({ children }: { children: ReactNode }) {
   const state = useCaseState();
