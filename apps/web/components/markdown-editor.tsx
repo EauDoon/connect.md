@@ -14,6 +14,7 @@ import { PublishPanel } from "@/components/publish-panel";
 import { ValidationPanel } from "@/components/validation-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { RoleBriefReview } from "@/components/role-brief-review";
 import { SourceSearch } from "@/components/source-search";
 import { DocumentOutline } from "@/components/document-outline";
 import { sourceLineRange } from "@/lib/source-line";
@@ -116,6 +117,7 @@ export function MarkdownEditor() {
 
           <aside hidden={editorLayout === "source"} className="space-y-5 min-w-0" aria-label="Markdown status and preview">
             <ValidationPanel issues={issues} />
+            <RoleBriefReview markdown={markdown} onLine={requestSourceLine} />
             <PublishPanel issues={issues} />
             <section aria-labelledby="preview-title">
               <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3"><h2 id="preview-title" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-white"><Eye className="size-4 shrink-0 text-acid" aria-hidden /> Live preview</h2><span className="min-w-0 break-words text-xs text-mist">Sanitized</span></div>

@@ -65,3 +65,18 @@ Choose **Review excerpt** beside an outline heading to inspect and download that
 **Download unfinished source** in Session recovery saves the exact current source as a clearly named `-unfinished.md` file even when validation fails. It is bounded to 128 KiB and excludes checkpoints. Paste it directly into the source editor to resume, because validated import can reject unfinished files. This backup does not clear validation errors, change the validated download receipt, or dismiss reload protection.
 
 Excerpt export fails closed when an opening frontmatter block is unclosed, so ambiguous metadata cannot be mistaken for a body section.
+
+### Compare a role brief locally
+
+In Markdown Mode, open **Compare a role brief with this draft**. Enter one
+requirement per line; use `?` for a preference and `|` for alternate phrases
+(e.g. `SQL | structured query language`). Run the review, select a section or
+isolate missing mentions, and open a result to jump to its actual source line.
+The literal matcher ignores case and folds Unicode compatibility forms. It
+skips YAML, ATX heading lines, and fenced/indented code. It is a text review,
+not a semantic or hiring score; Markdown link destinations can contain phrases.
+Required and preferred coverage are reported separately. Changing the draft
+or brief invalidates the review. Only an explicit download writes a local
+JSON evidence index; it includes requirement text, counts and up to eight
+line citations per item, not source excerpts. No account, upload, storage or
+model inference is involved. Clear the brief to discard the local review.
