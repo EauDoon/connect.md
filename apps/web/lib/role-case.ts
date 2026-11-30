@@ -1,11 +1,12 @@
 import { appendReview, emptyJournal, readJournal, type ReviewEvent, type ReviewJournal } from "./role-case-journal";
 import { sourceFingerprint } from "./source-fingerprint";
-import { evidenceLines, parseRequirements } from "./role-brief";
+import { evidenceLines, headingLabel, parseRequirements, sameHeading, type HeadingContext } from "./role-brief";
 
 export const CASE_LIMIT = 2 * 1024 * 1024;
 const statuses = ["unreviewed", "supported", "gap", "waived"] as const;
 export type Assessment = typeof statuses[number];
-type Citation = { line: number | null; text: string };
+type PriorLocation = { revision: number; line: number; section: string };
+export type Citation = { line: number | null; text: string; previous?: PriorLocation };
 type Action = { text: string; done: boolean };
 export type CaseRow = {
   term: string; required: boolean; status: Assessment; rationale: string;
@@ -56,6 +57,7 @@ export function uncite(c: RoleCase, index: number, slot: number) {
   const line = c.rows[index]?.citations[slot]?.line;
   return editRow(c, index, "citation removed", line ? "Removed line " + line : "Removed unresolved citation", row => {
     check(Number.isInteger(slot) && slot >= 0 && slot < row.citations.length, "Unknown citation.");
+    check(row.citations[slot].line !== null, "Record a decision for the unresolved citation.");
     return { ...row, status: "unreviewed", rationale: "", citations: row.citations.filter((_, i) => i !== slot) };
   });
 }
@@ -81,34 +83,81 @@ export function finishAction(c: RoleCase, index: number, done: boolean) {
   });
 }
 
-function reconcile(c: RoleCase, markdown: string) {
-  const { rows: source } = evidenceLines(markdown);
-  const oldCounts = new Map<string, number>();
-  for (const row of evidenceLines(c.markdown).rows) oldCounts.set(row.text, (oldCounts.get(row.text) ?? 0) + 1);
-  const positions = new Map<string, number[]>();
+type BodyRow = ReturnType<typeof evidenceLines>["rows"][number];
+type Candidate = { line: number; section: string };
+type RevisionIssue = { requirement: number; slot: number; previous?: PriorLocation; text: string;
+  problem: string; candidates: Candidate[]; total: number };
+
+export function shortSection(context: HeadingContext | null) {
+  const label = headingLabel(context).replace(/[\p{Cc}\p{Cf}]/gu, "�");
+  return label.length > 96 ? label.slice(0, 95) + "…" : label;
+}
+
+function indexText(source: BodyRow[]) {
+  const result = new Map<string, BodyRow[]>();
   for (const row of source) {
-    const existing = positions.get(row.text);
-    if (existing) existing.push(row.line);
-    else positions.set(row.text, [row.line]);
+    const matches = result.get(row.text);
+    if (matches) matches.push(row);
+    else result.set(row.text, [row]);
   }
+  return result;
+}
+
+export function reviewSource(c: RoleCase, markdown: string) {
+  const old = evidenceLines(c.markdown).rows;
+  const oldLines = new Map(old.map(row => [row.line, row]));
+  const oldText = indexText(old);
+  const revisedText = indexText(evidenceLines(markdown).rows);
   const counts = { preserved: 0, moved: 0, unresolved: 0 };
-  const rows = c.rows.map(row => {
-    const citations = row.citations.map(item => {
-      const matches = positions.get(item.text) ?? [];
-      // Repeated text can refer to a different occurrence even at the old number.
-      const line = oldCounts.get(item.text) === 1 && item.line !== null && matches.length === 1 ? matches[0] : null;
-      if (line === null) counts.unresolved++;
-      else if (line === item.line) counts.preserved++;
-      else counts.moved++;
-      return { ...item, line };
+  const issues: RevisionIssue[] = [];
+  const rows = c.rows.map((row, index) => {
+    const citations = row.citations.map((item, slot): Citation => {
+      const prior = item.line === null ? undefined : oldLines.get(item.line);
+      const matches = revisedText.get(item.text) ?? [];
+      if (prior && oldText.get(item.text)?.length === 1 && matches.length === 1 &&
+          sameHeading(prior.context, matches[0].context)) {
+        const line = matches[0].line;
+        if (line === item.line) counts.preserved++;
+        else counts.moved++;
+        return { text: item.text, line };
+      }
+      counts.unresolved++;
+      const previous = prior ? { revision: c.revision, line: prior.line, section: shortSection(prior.context) } : item.previous;
+      let problem = "The heading path changed or repeats.";
+      if (!prior) problem = "This citation already needs a decision.";
+      else if (!matches.length) problem = "No current body line matches the excerpt.";
+      else if (oldText.get(item.text)?.length !== 1 || matches.length !== 1) problem = "The excerpt repeats in a source.";
+      issues.push({requirement: index + 1, slot: slot + 1, previous, text: item.text, problem, total: matches.length,
+        candidates: matches.slice(0, 4).map(match => ({line: match.line, section: shortSection(match.context)}))});
+      return previous ? { text: item.text, line: null, previous } : item;
     });
     return { ...row, citations, status: "unreviewed" as const, rationale: "" };
   });
-  return { rows, counts };
+  return { rows, counts, issues };
 }
 
 export function compareSource(c: RoleCase, markdown: string) {
-  return reconcile(c, markdown).counts;
+  return reviewSource(c, markdown).counts;
+}
+
+export function resolveCitation(c: RoleCase, index: number, slot: number, line: number | null, reason: string) {
+  const citation = c.rows[index]?.citations[slot];
+  check(citation && citation.line === null, "Choose an unresolved citation.");
+  check(bounded(reason, 180), "Record a decision reason of 1–180 printable characters.");
+  const next = line === null ? undefined : evidenceLines(c.markdown).rows.find(row => row.line === line);
+  if (line !== null) {
+    check(next && next.text.length <= 500, "Choose a current body line of at most 500 characters.");
+    check(!c.rows[index].citations.some(item => item.line === line), "This line is already cited for this requirement.");
+  }
+  const old = citation.previous;
+  const from = old ? `r${old.revision} line ${old.line} (${old.section})` : "an unlocated earlier citation";
+  const change = next ? `Reattached ${from} to line ${next.line} (${shortSection(next.context)})` : `Dismissed ${from}`;
+  return editRow(c, index, next ? "citation added" : "citation removed", change + " · " + reason, row => {
+    const citations = row.citations.slice();
+    if (next) citations[slot] = { line: next.line, text: next.text };
+    else citations.splice(slot, 1);
+    return { ...row, citations, status: "unreviewed", rationale: "" };
+  });
 }
 
 function record(c: RoleCase, event: Entry["event"], reason: string): RoleCase {
@@ -118,7 +167,7 @@ function record(c: RoleCase, event: Entry["event"], reason: string): RoleCase {
 
 export function refreshSource(c: RoleCase, markdown: string) {
   check(!c.closed && markdown !== c.markdown, "Refresh requires an open case and a changed draft.");
-  const { rows } = reconcile(c, markdown);
+  const { rows } = reviewSource(c, markdown);
   const revision = c.revision + 1;
   const journal = appendReview(c.journal, rows.map((row, index) => ({row: index + 1, revision,
     operation: "source revised", status: row.status, note: "Reassess against the adopted source."})));
@@ -181,6 +230,15 @@ export function restoreCase(raw: string): RoleCase {
     const citations = row.citations.map((item: unknown): Citation => {
       object(item);
       check(typeof item.text === "string" && item.text.trim() && item.text.length <= 500 && !/[\r\n]/u.test(item.text), "Invalid citation text.");
+      if (item.previous !== undefined) {
+        const prior = item.previous;
+        object(prior);
+        check(item.line === null && typeof prior.line === "number" && Number.isSafeInteger(prior.line) &&
+          prior.line >= 1 && prior.line <= 131072 && typeof prior.revision === "number" &&
+          Number.isSafeInteger(prior.revision) && prior.revision >= 1 && typeof value.revision === "number" &&
+          prior.revision < value.revision && bounded(prior.section, 96), "Invalid prior citation location.");
+        return {line: null, text: item.text, previous: {line: prior.line, revision: prior.revision, section: prior.section}};
+      }
       if (item.line === null) return { line: null, text: item.text };
       check(typeof item.line === "number" && source.get(item.line) === item.text && !used.has(item.line), "Citation disagrees with the source.");
       used.add(item.line);

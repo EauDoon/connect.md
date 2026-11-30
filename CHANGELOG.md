@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Local maintenance
 
+- Guest role cases flag citations whose heading attribution changed or repeats. Owners can review current lines and record a replacement or dismissal before closeout.
+
 - The Markdown code editor synchronizes external replacements against the latest draft so a delayed render cannot overwrite a newer keystroke.
 
 - Case and appeal reviews now recover a matching committed receipt when two requests overlap. Different keys and request bodies still return a conflict. Replay verifies the reviewer and the stored decision.
