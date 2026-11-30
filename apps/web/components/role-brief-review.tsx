@@ -1,11 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { reviewRole, roleReceipt, type RoleReport } from "@/lib/role-brief";
 
+const RoleCasePanel = dynamic(() => import("./role-case-panel"));
+
 type Saved = { markdown: string; brief: string; scope: string | null; report: RoleReport };
 export function RoleBriefReview({ markdown, onLine }: { markdown: string; onLine: (line: number) => void }) {
+  const [caseVisible, setCaseVisible] = useState(false);
   const [brief, setBrief] = useState("");
   const [saved, setSaved] = useState<Saved | null>(null);
   const [error, setError] = useState("");
@@ -46,5 +50,7 @@ export function RoleBriefReview({ markdown, onLine }: { markdown: string; onLine
       <Button className="mt-3" variant="secondary" onClick={download}>Download evidence index</Button>
       <p className="mt-2">JSON includes requirement labels, counts, and up to eight line references per row. It omits draft excerpts. Check the labels before sharing.</p>
     </div>}
+    {caseVisible ? <RoleCasePanel brief={brief} markdown={markdown} onLine={onLine} /> :
+      <Button className="mt-3" variant="secondary" onClick={() => setCaseVisible(true)}>Open role case workspace</Button>}
   </details>;
 }

@@ -1,3 +1,4 @@
+import { sourceFingerprint } from "./source-fingerprint";
 import { documentMetrics } from "@/lib/document-metrics";
 import { reviewPrivacy } from "@/lib/privacy-review";
 import { reviewWriting } from "@/lib/writing-review";
@@ -8,8 +9,7 @@ export async function buildReviewReport(markdown: string, kind: DocumentKind) {
   const metrics = documentMetrics(markdown);
   if (metrics.limited) throw new Error("Reduce the draft to 128 KiB before creating a review report.");
   if (!globalThis.crypto?.subtle) throw new Error("A secure browser context is required to fingerprint the draft. Download the Markdown file instead.");
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(markdown));
-  const digest = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const digest = await sourceFingerprint(markdown);
   const validation = validateDraft(markdown, kind);
   const privacy = reviewPrivacy(markdown);
   const writing = reviewWriting(markdown);
