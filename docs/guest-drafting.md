@@ -80,3 +80,35 @@ or brief invalidates the review. Only an explicit download writes a local
 JSON evidence index; it includes requirement text, counts and up to eight
 line citations per item, not source excerpts. No account, upload, storage or
 model inference is involved. Clear the brief to discard the local review.
+
+### Build and resume a role case (case format v2)
+
+Open **Compare a role brief with this draft** in Markdown Mode. Enter the
+requirements, choose **Open role case workspace**, name the case and freeze
+the current source and brief. The frozen copy lets you compare later edits.
+Select a requirement, attach up to four body lines, and record an assessment
+and rationale. Use contextual evidence even when the draft uses different
+words from the brief. A supported row needs a citation. For an evidence gap,
+record a follow-up, then mark it complete once you have acted on it. A waiver
+records the reason the reviewer accepted a requirement without evidence.
+
+When the draft changes, inspect the line diff and compare moved, preserved and unresolved citations
+before adopting the revision. Only text unique in both versions can move
+automatically. Remove unresolved citations and select their replacements
+explicitly. Reassess every row after adoption. Review all closeout blockers,
+record a reason and close the case. Reopen with a reason to amend it. The
+history records opening, revisions, closure and reopening. This local record
+can be edited outside the application and does not authenticate a reviewer.
+
+Download the **private case** before leaving Markdown Mode or reloading.
+It contains the entire frozen source, citations, requirements and notes.
+To resume, preview the backup and select **Restore reviewed case**. Restore
+keeps the editor draft intact. If the frozen source differs, you can download
+it separately or compare and adopt the current editor draft. The closed
+decision summary binds the exact UTF-8 source and brief with SHA-256 hashes and includes requirement positions, priorities, assessments,
+line numbers and follow-up completion. Pair it with the matching revision
+of the role brief if the recipient needs to identify those positions.
+
+Existing v1 evidence indices remain readable as standalone reports. They
+lack source and reviewer decisions. Start a v2 case from the original brief
+and draft. The case format is independent of the repository source version.
