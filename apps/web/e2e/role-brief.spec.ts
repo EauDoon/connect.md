@@ -298,3 +298,113 @@ test("revised headings require an explicit private citation decision before clos
   await page.getByText("Requirement history",{exact:true}).click();
   await expect(page.getByText(/Dismissed r2 line 3.*The role cannot be distinguished/)).toBeVisible();
 });
+
+test("verify a downloaded role decision against explicitly selected sources or a closed backup offline", async ({ page, context }) => {
+  const { readFile } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const legacy = await readFile("tests/fixtures/role-case-v2-legacy.json");
+  const original = JSON.parse(legacy.toString("utf8"));
+  const file = (name: string, buffer: Buffer) => ({ name, buffer, mimeType: name.endsWith(".json") ? "application/json" : "text/plain" });
+
+  await page.goto("/md");
+  await page.getByText("Compare a role brief with this draft", {exact: true}).click();
+  await page.getByRole("button", {name: "Open role case workspace"}).click();
+  await page.getByLabel("Preview private case backup").setInputFiles(file("legacy.json", legacy));
+  await expect(page.getByText(/Legacy backup without a checksum/)).toBeVisible();
+  await page.getByRole("button", {name: "Restore reviewed case"}).click();
+
+  async function download(name: string) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", {name, exact: true}).click();
+    const chunks: Buffer[] = [];
+    for await (const chunk of (await (await pending).createReadStream())!) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  }
+  const decision = await download("Download decision summary");
+  const closed = await download("Download private case");
+  const brief = await download("Download frozen requirements");
+  const source = await download("Download frozen source");
+  const parsed = JSON.parse(decision.toString("utf8"));
+  expect(brief.toString("utf8")).toBe(original.brief);
+  expect(source.toString("utf8")).toBe(original.markdown);
+  expect(parsed.briefSha256).toBe(createHash("sha256").update(brief).digest("hex"));
+  expect(parsed.sourceSha256).toBe(createHash("sha256").update(source).digest("hex"));
+  expect(parsed.requirements[0].assessment).toBe("supported");
+  parsed.requirements[0].assessment = "waived";
+  const altered = Buffer.from(JSON.stringify(parsed));
+  await page.getByLabel("Reopening reason").fill("Review a synthetic change");
+  await page.getByRole("button", {name: "Reopen case"}).click();
+  const open = await download("Download private case");
+
+  const recipient = await context.newPage();
+  await recipient.goto("/md");
+  await recipient.getByText("Compare a role brief with this draft", {exact: true}).click();
+  await recipient.getByRole("button", {name: "Open role case workspace"}).click();
+  const caseName = recipient.getByLabel("Case name", {exact: true});
+  await expect(caseName).toHaveValue("");
+  const title = recipient.getByText("Verify a decision summary", {exact: true});
+  await title.click();
+  const verifier = recipient.locator("details").filter({has: title}).last();
+  const input = (name: string) => verifier.getByLabel(name, {exact: true});
+  const heading = (name: string) => verifier.getByRole("heading", {name, exact: true});
+  const check = verifier.getByRole("button", {name: "Check selected files", exact: true});
+  const summary = input("Decision summary file");
+  const requirements = input("Frozen requirements file");
+  const markdown = input("Frozen Markdown file");
+  const mode = input("Check against");
+  const writes: string[] = [];
+  recipient.on("request", request => {
+    if (request.method() !== "GET" && request.method() !== "HEAD") writes.push(request.method());
+  });
+  await context.setOffline(true);
+  await summary.setInputFiles(file("decision.json", decision));
+  await requirements.setInputFiles(file("brief.txt", brief));
+  await markdown.setInputFiles(file("source.md", source));
+  await check.click();
+  await expect(heading("Source references match")).toBeVisible();
+
+  await markdown.setInputFiles(file("source.md", Buffer.concat([source, Buffer.from("\n")])));
+  await expect(heading("Source references match")).toHaveCount(0);
+  await check.click();
+  await expect(heading("Selected sources differ")).toBeVisible();
+  await markdown.setInputFiles(file("source.md", source));
+  await summary.setInputFiles(file("decision.json", altered));
+  await check.click();
+  await expect(heading("Source references match")).toBeVisible();
+
+  await mode.selectOption("backup");
+  const backup = input("Closed private case file");
+  await summary.setInputFiles(file("decision.json", altered));
+  await backup.setInputFiles(file("private.json", closed));
+  await check.click();
+  await expect(heading("Decision differs from the closed case")).toBeVisible();
+  await summary.setInputFiles(file("decision.json", decision));
+  await check.click();
+  await expect(heading("Decision matches the closed case")).toBeVisible();
+  for (const privateText of [original.name, original.rows[0].rationale, original.markdown]) {
+    await expect(verifier).not.toContainText(privateText);
+  }
+
+  await backup.setInputFiles(file("private.json", open));
+  await check.click();
+  await expect(verifier.getByRole("alert")).toBeVisible();
+  await expect(heading("Decision matches the closed case")).toHaveCount(0);
+  await backup.setInputFiles(file("legacy.json", legacy));
+  await check.click();
+  await expect(heading("Decision matches the closed case")).toBeVisible();
+  await summary.setInputFiles(file("decision.json", Buffer.from("{")));
+  await check.click();
+  await expect(verifier.getByRole("alert")).toBeVisible();
+  await expect(heading("Decision matches the closed case")).toHaveCount(0);
+
+  await verifier.getByRole("button", {name: "Clear selected files"}).click();
+  await expect(summary).toHaveValue("");
+  await expect(verifier.getByRole("alert")).toHaveCount(0);
+  await mode.selectOption("backup");
+  await summary.setInputFiles(file("decision.json", decision));
+  await backup.setInputFiles(file("private.json", closed));
+  await check.click();
+  await expect(heading("Decision matches the closed case")).toBeVisible();
+  await expect(caseName).toHaveValue("");
+  expect(writes).toEqual([]);
+});
