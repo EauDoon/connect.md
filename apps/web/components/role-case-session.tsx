@@ -2,9 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Assessment, RoleCase } from "@/lib/role-case";
+import type { Assessment, Citation, RoleCase } from "@/lib/role-case";
 
-type ReviewFields = { line?: string; status?: Assessment; rationale?: string; action?: string };
+type ReviewFields = { line?: string; status?: Assessment; rationale?: string; action?: string;
+  resolution?: {citation: Citation; line: string; reason: string} };
 
 function useCaseState() {
   const [active, setActive] = useState<RoleCase | null>(null);
