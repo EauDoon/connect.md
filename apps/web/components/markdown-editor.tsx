@@ -143,6 +143,9 @@ export function MarkdownEditor() {
                   wordWrap: "on",
                   scrollBeyondLastLine: false,
                   padding: { top: 18, bottom: 18 },
+                  // Use Monaco's textarea input for reliable keyboard ordering
+                  // while the draft and its preview are being updated.
+                  editContext: false,
                   accessibilitySupport: "on",
                   tabSize: 2
                 }}
