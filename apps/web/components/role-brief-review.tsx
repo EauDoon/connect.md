@@ -34,9 +34,9 @@ export function RoleBriefReview({ markdown, onLine }: { markdown: string; onLine
     {current && <div>
       <p role="status">Required phrases mentioned: {current.report.coverage.requiredFound}/{current.report.coverage.required}. Preferred: {current.report.coverage.preferredFound}/{current.report.coverage.preferred}.</p>
       <div className="my-3 flex flex-wrap gap-3">
-        <label>Section <select className="bg-black p-1" value={current.scope === null ? "" : current.scope} onChange={e => run(e.target.value || null)}>
+        <label><span id="role-section-label">Section</span> <select aria-labelledby="role-section-label" className="bg-black p-1" value={current.scope === null ? "" : current.scope} onChange={e => run(e.target.value || null)}>
           <option value="">All body sections</option>{current.report.sections.map(name => <option key={name}>{name}</option>)}</select></label>
-        <label>Show <select className="bg-black p-1" value={filter} onChange={e => setFilter(e.target.value)}>
+        <label><span id="role-show-label">Show</span> <select aria-labelledby="role-show-label" className="bg-black p-1" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="all">All requirements</option><option value="missing">Missing mentions</option><option value="found">With evidence</option><option value="required">Required only</option></select></label>
       </div>
       <ul className="space-y-3">{current.report.findings.filter(f => filter === "all" || (filter === "missing" ? !f.lines : filter === "found" ? !!f.lines : f.required)).map(f =>
