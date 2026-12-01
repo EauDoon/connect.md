@@ -620,6 +620,7 @@ test("reconcile diverging local amendments and recover the common closeout", asy
   await input("Replace my current case and its pending fields").check();
   await button("Restore reviewed case").click();
   expect(await download("Download private case")).toBe(combined);
+  expect(await download("Download amendment recovery")).toBe(recovered);
   page.once("dialog", dialog => dialog.accept());
   await button("Return to previous closeout").click();
   expect(await download("Download private case")).toBe(original);

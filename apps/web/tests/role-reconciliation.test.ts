@@ -37,7 +37,9 @@ it("classifies every row relative to the private baseline and applies exact whol
   expect(next.journal.entries.at(-2)?.note).toContain(choices[1].reason);
   const digest = async (c: RoleCase) => JSON.parse(await writePrivateBackup(c)).backupIntegrity.sha256;
   expect(next.reconciliation).toMatchObject({baseSha256:await digest(base),currentSha256:await digest(current),incomingSha256:await digest(incoming)});
-  const recovery=await readCaseRecovery(await writeAmendmentRecovery(base,next));
+  const saved=await writeAmendmentRecovery(base,next);
+  const recovery=await readCaseRecovery(saved);
+  expect(await writeAmendmentRecovery(recovery.previous!, recovery.reviewed)).toBe(saved);
   expect(recovery.reviewed).toEqual(next); expect(recovery.previous).toEqual(base);
   const replay=await compareAmendments(base,recovery.reviewed,input);
   expect(replay.alreadyApplied).toBe(true);
@@ -64,12 +66,16 @@ it("rejects equal handoffs from different private closeouts, standalone files, a
   await expect(compareAmendments(base,current,wrong)).rejects.toThrow(/private closeouts differ/);
   await expect(compareAmendments(base,current,await readPrivateBackup(await writePrivateBackup(incoming)))).rejects.toThrow(/amendment recovery/);
   const revised=refreshSource(incoming,incoming.markdown+"\nAnother line.");
-  const other=await readCaseRecovery(await writeAmendmentRecovery(base,revised));
+  const savedRevised=await writeAmendmentRecovery(base,revised);
+  const other=await readCaseRecovery(savedRevised);
+  expect(await writeAmendmentRecovery(other.previous!,other.reviewed)).toBe(savedRevised);
   await expect(compareAmendments(base,current,other)).rejects.toThrow(/different frozen source/);
   const restoredText=refreshSource(revised,incoming.markdown);
   await expect(compareAmendments(base,current,await readCaseRecovery(await writeAmendmentRecovery(base,restoredText)))).rejects.toThrow(/revisions/);
   const moved=refreshSource(current,"## Other\nEvidence one.\nEvidence two.");
-  const unresolved=await readCaseRecovery(await writeAmendmentRecovery(base,moved));
+  const savedUnresolved=await writeAmendmentRecovery(base,moved);
+  const unresolved=await readCaseRecovery(savedUnresolved);
+  expect(await writeAmendmentRecovery(unresolved.previous!,unresolved.reviewed)).toBe(savedUnresolved);
   await expect(compareAmendments(base,moved,unresolved)).rejects.toThrow(/outstanding citations/);
 });
 
