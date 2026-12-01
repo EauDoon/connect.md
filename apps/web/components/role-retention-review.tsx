@@ -5,7 +5,7 @@ import type { CaseRecovery } from "@/lib/role-amendment";
 import type { ReceiptAudit } from "@/lib/role-reconciliation-audit";
 import { validConflictReason } from "@/lib/role-reconciliation-receipt";
 import { openRetention, writeRetention, type RetentionChoice, type RetentionContext } from "@/lib/role-retention";
-import { PrivateRow } from "./role-row-recovery";
+import { PrivateDisclosure, PrivateRow } from "./role-row-recovery";
 import { Button } from "./ui/button";
 
 type Props = {
@@ -51,10 +51,7 @@ export function RoleRetentionReview({context, audit, result, current, incoming, 
     } catch (e) { if (id === sequence.current) setError(e instanceof Error ? e.message : "Could not read the retention record."); }
     finally { if (id === sequence.current) setBusy(false); }
   }
-  return <details onToggle={e => {
-    if (!e.currentTarget.open) {resetPreview(); setSaved(null); setDraft({});}
-  }}>
-    <summary className="min-h-11 cursor-pointer">Review differences to keep</summary>
+  return <PrivateDisclosure label="Review differences to keep" onClose={() => {resetPreview(); setSaved(null); setDraft({});}}>
     <div className="space-y-3">
       <p>Choose which differences you intend to keep in this result. The original audit still reports every difference. Download your reasons in a separate private record.</p>
       <label className="block">Private retention record to review<input type="file" accept=".json,application/json"
@@ -68,11 +65,11 @@ export function RoleRetentionReview({context, audit, result, current, incoming, 
       </div>}
       {differences.map(row => <div key={row.number} className="space-y-2 rounded border border-white/15 p-2">
         <label><input type="checkbox" checked={Object.hasOwn(draft,row.number)} onChange={e => edit(row.number,e.target.checked ? "" : undefined)} /> Keep difference for requirement {row.number}</label>
-        <details><summary className="min-h-11 cursor-pointer">Inspect difference for requirement {row.number}</summary>
+        <PrivateDisclosure label={"Inspect difference for requirement " + row.number}>
           <p className="break-words">{result.reviewed.rows[row.number-1].term} · {result.reviewed.rows[row.number-1].required ? "Required" : "Preferred"}</p>
           <PrivateRow label="Value in selected result" row={result.reviewed.rows[row.number-1]} />
           <PrivateRow label={"Recorded " + row.choice + " row"} row={(row.choice === "current" ? current : incoming).reviewed.rows[row.number-1]} />
-        </details>
+        </PrivateDisclosure>
         {Object.hasOwn(draft,row.number) && <label className="block">Reason to keep requirement {row.number}
           <input className="mt-1 block w-full rounded border border-white/20 bg-black p-2" value={draft[row.number]}
             maxLength={240} onChange={e => edit(row.number,e.target.value)} /></label>}
@@ -85,5 +82,5 @@ export function RoleRetentionReview({context, audit, result, current, incoming, 
         <Button disabled={busy || !!preview} onClick={() => download("private-retention-record.json",saved.bytes,"application/json")}>Download private retention record</Button>
       </div>}
     </div>
-  </details>;
+  </PrivateDisclosure>;
 }
