@@ -263,3 +263,49 @@ one from journal entries or an equal source fingerprint. Earlier editors
 can read the individual backups. Keep the recovery file private and use the
 existing minimized decision for a recipient. A reload or account-boundary
 change drops in-memory amendment work.
+
+### Reconcile two amendments
+
+Restore one **amendment recovery** file and expand **Reconcile another
+amendment** under **Proposed amendment**. Select the other recovery file.
+The workspace compares the complete validated previous closeouts, including
+private reasons, review history and any previous reconciliation receipt.
+Matching source fingerprints or identical minimized decisions alone are
+insufficient. Both working amendments need the same frozen Markdown and
+source revision. Resolve outstanding citations in their original amendments
+first. Different source versions can still be restored and reviewed separately.
+
+Each requirement is compared to its common closeout. Current-only edits and
+identical edits on both sides stay in place. Incoming-only edits are initially
+selected for adoption. You may decline them. A conflict requires a choice of
+one complete row and a private reason. Expand **Compare private details** to
+inspect the assessment, rationale, ordered citation lines and follow-up.
+Taking an entire row preserves the relationship between the cited evidence and
+the judgment. To combine details within one row, choose a starting row and
+review it in the normal editor after applying.
+
+Selection is a preview. **Apply reconciliation** records all choices together
+and leaves the case open for review. **Cancel reconciliation** drops the
+preview. Save or discard pending fields before applying. If the active case or
+editor changes after comparison, review again and reselect the affected rows.
+The incoming file and the editable Markdown stay intact.
+
+The ordinary private case and paired recovery now retain an optional **Last
+private reconciliation** receipt. It identifies both reviewed branches and
+their common closeout by canonical SHA-256, records the selected row sources
+and conflict reasons, and binds the resulting row contents. These fingerprints
+compare file contents. They cannot establish authorship, the order of events
+between branches, or which judgment to accept. Only the current branch’s
+lifecycle and journal continue, with an entry for each recorded choice. Keep
+the original files for independent histories.
+
+Selecting the same incoming file again detects already-recorded row contents.
+When earlier choices still differ, **Reconsider row choices** opens a fresh
+review. A later reconciliation replaces the single private receipt. Existing
+journal limits still apply. **Download amendment recovery** keeps the original
+rollback point, and **Return to previous closeout** still restores it exactly.
+
+Version 2 files without a receipt remain supported. Earlier readers can open
+new private cases and may omit the receipt on re-export. Minimized decisions
+retain their existing schema and exclude private reasons, branch fingerprints
+and receipts. The comparison uses local files and needs no account.

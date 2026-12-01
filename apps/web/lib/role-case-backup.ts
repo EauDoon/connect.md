@@ -15,11 +15,22 @@ function canonical(value: unknown, depth = 0): string {
   return JSON.stringify(value);
 }
 
-export async function writePrivateBackup(c: RoleCase): Promise<string> {
-  const sha256 = await sourceFingerprint(canonical(c));
+export function privateCaseFingerprint(c: RoleCase) {
+  return sourceFingerprint(canonical(c));
+}
+
+function serializeBackup(c: RoleCase, sha256: string): string {
   const text = JSON.stringify({ ...c, backupIntegrity: { format: "connect.md/role-case-checksum-v1", sha256 } });
   if (new TextEncoder().encode(text).length > CASE_LIMIT) throw new Error("Maximum backup size is 2 MiB.");
   return text;
+}
+
+export function ensurePrivateBackupFits(c: RoleCase) {
+  serializeBackup(c, "0".repeat(64));
+}
+
+export async function writePrivateBackup(c: RoleCase): Promise<string> {
+  return serializeBackup(c, await privateCaseFingerprint(c));
 }
 
 export async function readPrivateBackup(text: string): Promise<PrivateBackup> {
