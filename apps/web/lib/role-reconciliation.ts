@@ -21,6 +21,10 @@ function rowKey(row: CaseRow) {
     row.action ? [row.action.text, row.action.done] : null]);
 }
 
+export function reconciliationRowHash(row: CaseRow) {
+  return sourceFingerprint(rowKey(row));
+}
+
 export async function compareAmendments(previous: RoleCase, working: RoleCase, other: CaseRecovery): Promise<Reconciliation> {
   if (!previous.closed || working.closed || !other.checked || !other.previous || other.reviewed.closed)
     throw new Error("Choose a private amendment recovery containing a previous closeout and an open working case.");

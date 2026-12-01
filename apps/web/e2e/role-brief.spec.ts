@@ -626,3 +626,91 @@ test("reconcile diverging local amendments and recover the common closeout", asy
   expect(await download("Download private case")).toBe(original);
   expect(writes).toEqual([]);
 });
+
+test("audit original private amendment decisions and find later private edits without restoring files", async ({page, context}) => {
+  const { assess, cite, closeCase, createCase, reopenCase } = await import("../lib/role-case");
+  const { readCaseRecovery, writeAmendmentRecovery } = await import("../lib/role-amendment");
+  const { writePrivateBackup } = await import("../lib/role-case-backup");
+  const { applyReconciliation, compareAmendments } = await import("../lib/role-reconciliation");
+  const source = "## Work\nReviewed the proposal.";
+  let draft = createCase("Private owner review", "Analysis\nReview", source);
+  for (let i = 0; i < 2; i++) draft = assess(cite(draft, i, 2), i, "supported", "Baseline.");
+  const base = closeCase(draft, "Closed.");
+  const current = assess(reopenCase(base, "Local."), 0, "waived", "First judgment.");
+  const incoming = assess(reopenCase(base, "Other."), 0, "supported", "Private evidence.");
+  const a = await writeAmendmentRecovery(base, current), b = await writeAmendmentRecovery(base, incoming);
+  const plan = await compareAmendments(base, current, await readCaseRecovery(b));
+  const result = applyReconciliation(plan, {1:{choice:"incoming", reason:"Original private reason."}});
+  const closed = await writePrivateBackup(closeCase(result, "Complete."));
+  const edited = await writeAmendmentRecovery(base, assess(result, 1, "supported", "Another private rationale."));
+  const receipt = result.reconciliation!;
+  const forged = await writePrivateBackup({...result, reconciliation:{...receipt,
+    selections:receipt.selections.map(s => ({...s, choice:"current"}))}});
+
+  const writes: string[] = [];
+  context.on("request", request => { if (request.method() !== "GET") writes.push(request.method()); });
+  await page.goto("/md");
+  await page.getByRole("radio", {name:"Plain-text editor", exact:true}).check();
+  await page.getByText("Compare a role brief with this draft", {exact:true}).click();
+  const button = (name: string) => page.getByRole("button", {name, exact:true});
+  const field = (name: string) => page.getByLabel(name, {exact:true});
+  const text = (value: string) => page.getByText(value, {exact:true});
+  const file = (value: string) => ({name:"private.json", mimeType:"application/json", buffer:Buffer.from(value)});
+  await button("Open role case workspace").click();
+  await expect(field("Case name")).toBeVisible();
+  await context.setOffline(true);
+  const title = text("Audit a private reconciliation receipt");
+  const resultFile = field("Reconciled result file");
+  const currentFile = field("Original current amendment file");
+  const incomingFile = field("Original incoming amendment file");
+  const audit = button("Audit selected files");
+  const success = text("Original files support the recorded row choices.");
+  await title.click();
+  await resultFile.setInputFiles(file(closed));
+  await currentFile.setInputFiles(file(a));
+  await expect(audit).toBeDisabled();
+  await incomingFile.setInputFiles(file(b));
+  await audit.click();
+  await expect(success).toBeVisible();
+  await expect(text("All selected result rows match the recorded choices.")).toBeVisible();
+  await expect(field("Case name")).toHaveValue("");
+
+  await resultFile.setInputFiles(file(forged));
+  await expect(success).toHaveCount(0);
+  await audit.click();
+  await expect(text("The receipt’s selected row fingerprints disagree with the original branches.")).toBeVisible();
+  await resultFile.setInputFiles(file(edited));
+  await currentFile.setInputFiles(file(b)); await incomingFile.setInputFiles(file(a));
+  await audit.click();
+  await expect(text("The two original amendment files are reversed. Swap them and check again.")).toBeVisible();
+  await title.click(); await title.click();
+  await expect(audit).toBeDisabled();
+
+  // Open an unrelated case and keep an unsubmitted edit. Auditing a recovery
+  // must not replace the owner's case, pending assessment, or Markdown.
+  await field("Preview private case backup").setInputFiles(file(a));
+  await button("Restore reviewed case").click();
+  await field("Canonical Markdown source").fill(source);
+  await field("Closeout reason").fill("Unsubmitted owner decision");
+  if (!await resultFile.isVisible()) await title.click();
+  await resultFile.setInputFiles(file(edited));
+  await currentFile.setInputFiles(file(a)); await incomingFile.setInputFiles(file(b));
+  await audit.click();
+  await expect(success).toBeVisible();
+  await expect(text("Selected result differs at requirements 2.")).toBeVisible();
+  await expect(text("Requirement 2 · unchanged · current row · differs")).toBeVisible();
+  await expect(field("Closeout reason")).toHaveValue("Unsubmitted owner decision");
+  await expect(field("Canonical Markdown source")).toHaveValue(source);
+  const download = page.waitForEvent("download");
+  await button("Download amendment recovery").click();
+  const chunks: Buffer[] = [];
+  for await (const part of (await (await download).createReadStream())!) chunks.push(Buffer.from(part));
+  expect(Buffer.concat(chunks).toString("utf8")).toBe(a);
+  const visibleReport = await success.locator("..").innerText();
+  for (const note of [current.name, source, incoming.rows[0].rationale, receipt.selections[0].reason])
+    expect(visibleReport).not.toContain(note);
+  await button("Clear audit files").click();
+  await expect(success).toHaveCount(0);
+  await expect(audit).toBeDisabled();
+  expect(writes).toEqual([]);
+});
