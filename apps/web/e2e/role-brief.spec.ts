@@ -507,3 +507,122 @@ test("abandon or accept a proposed amendment and recover both cases offline", as
   }
   expect(writes).toEqual([]);
 });
+
+test("reconcile diverging local amendments and recover the common closeout", async ({ page, context }) => {
+  const { createCase, cite, assess, closeCase, reopenCase, planAction, finishAction } = await import("../lib/role-case");
+  const { writeAmendmentRecovery } = await import("../lib/role-amendment");
+  const file = (text: string) => ({ name: "amendment.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  const brief = "Analysis\nTables\nSchedule";
+  const markdown = "## Work\nReviewed four proposals.\nPrepared tables.\nReviewed schedule.";
+  let base = createCase("Synthetic collaborative review", brief, markdown);
+  for (let row = 0; row < base.rows.length; row++) {
+    base = assess(cite(base, row, row + 2), row, "supported", "Original " + base.rows[row].term);
+  }
+  const previous = closeCase(base, "Initial review complete");
+  const currentFirst = assess(reopenCase(previous, "Local assessment"), 0, "waived", "Local waiver rationale");
+  const current = assess(currentFirst, 1, "waived", "Local tables waiver");
+  const incomingFirst = assess(reopenCase(previous, "Second assessment"), 0, "supported", "Rechecked the synthetic evidence");
+  const incoming = finishAction(planAction(incomingFirst, 2, "Complete synthetic schedule review"), 2, true);
+  const unrelated = { ...previous, name: "Different case, same canonical sources" };
+  const a = await writeAmendmentRecovery(previous, current);
+  const b = await writeAmendmentRecovery(previous, incoming);
+  const other = await writeAmendmentRecovery(unrelated, reopenCase(unrelated, "Another case review"));
+
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const input = (name: string) => page.getByLabel(name, { exact: true });
+  async function download(name: string) {
+    const pending = page.waitForEvent("download");
+    await button(name).click();
+    const chunks: Buffer[] = [];
+    for await (const chunk of (await (await pending).createReadStream())!) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks).toString("utf8");
+  }
+  await page.goto("/md");
+  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  await page.getByText("Compare a role brief with this draft", { exact: true }).click();
+  await button("Open role case workspace").click();
+  await expect(input("Preview private case backup")).toBeVisible();
+  await expect(input("Case name")).toHaveValue("");
+  const writes: string[] = [];
+  context.on("request", request => {
+    if (!["GET", "HEAD"].includes(request.method())) writes.push(request.method());
+  });
+  await context.setOffline(true);
+  const preview = input("Preview private case backup");
+  await preview.setInputFiles(file(a));
+  await input("Also restore the frozen source to the editor").check();
+  await button("Restore reviewed case").click();
+  const original = await download("Download previous closeout");
+  const before = await download("Download private case");
+  const title = page.getByText("Reconcile another amendment", { exact: true });
+  await title.click();
+  const panel = page.locator("details").filter({ has: title }).last();
+  const upload = input("Incoming amendment recovery file");
+  const apply = button("Apply reconciliation");
+  await upload.setInputFiles(file(other));
+  await expect(panel.getByText("The previous private closeouts differ.", { exact: true })).toBeVisible();
+  expect(await download("Download private case")).toBe(before);
+  await upload.setInputFiles(file(b));
+  await expect(panel.getByText("Current-only rows 1. Incoming-only rows 1. Shared changes 0. Conflicts 1. Unchanged rows 0.", { exact: true })).toBeVisible();
+  await panel.getByText("Compare private details for requirement 1", { exact: true }).click();
+  for (const row of [previous.rows[0], current.rows[0], incoming.rows[0]]) {
+    await expect(panel.getByText("Rationale · " + row.rationale, { exact: true })).toBeVisible();
+  }
+  await button("Cancel reconciliation").click();
+  expect(await download("Download private case")).toBe(before);
+  await upload.setInputFiles(file(b));
+  const choice = input("Decision for requirement 1");
+  const reason = input("Reason for requirement 1");
+  await expect(choice).toHaveValue("");
+  await expect(apply).toBeDisabled();
+  await choice.selectOption("incoming");
+  await expect(apply).toBeDisabled();
+  await reason.fill("Prefer the rechecked evidence");
+  await expect(apply).toBeEnabled();
+  const pendingReason = input("Closeout reason");
+  await pendingReason.fill("Unsaved closeout proposal");
+  await expect(panel.getByText("Save or discard pending case fields before applying a reconciliation.", { exact: true })).toBeVisible();
+  await expect(panel.getByText("The current case or editor changed after comparison. Review the comparison again.", { exact: true })).toBeVisible();
+  await expect(button("Review comparison again")).toBeVisible();
+  await pendingReason.fill("");
+  await button("Review comparison again").click();
+  await expect(choice).toHaveValue("");
+  await choice.selectOption("incoming");
+  await reason.fill("Prefer the rechecked evidence");
+  await apply.click();
+  await expect(page.getByText("Reconciliation applied. The working case is still open.", { exact: true })).toBeVisible();
+
+  const combined = await download("Download private case");
+  const saved = JSON.parse(combined);
+  expect(saved.closed).toBe(false);
+  expect(saved.rows.map((row: { status: string }) => row.status)).toEqual(["supported", "waived", "supported"]);
+  expect(saved.rows[0].rationale).toBe(incoming.rows[0].rationale);
+  expect(saved.rows[1].rationale).toBe(current.rows[1].rationale);
+  expect(saved.rows[2].action).toEqual(incoming.rows[2].action);
+  expect(saved.reconciliation.selections).toContainEqual({ number: 1, choice: "incoming", conflict: true, reason: "Prefer the rechecked evidence" });
+  const recovered = await download("Download amendment recovery");
+
+  // Reselecting the same file cannot append a second decision or journal entry.
+  if (!await upload.isVisible()) await title.click();
+  await upload.setInputFiles(file(b));
+  await expect(page.getByText("This incoming amendment was already reconciled with the current rows.", { exact: true })).toBeVisible();
+  expect(await download("Download private case")).toBe(combined);
+  await pendingReason.fill("Owner accepts the reconciled review");
+  await button("Close reviewed case").click();
+  const decision = await download("Download decision summary");
+  expect(JSON.parse(decision).requirements.map((row: { assessment: string; followUpCompleted: boolean | null }) =>
+    [row.assessment, row.followUpCompleted])).toEqual([["supported", null], ["waived", null], ["supported", true]]);
+  for (const text of [previous.name, brief, markdown, current.rows[1].rationale,
+    incoming.rows[0].rationale, incoming.rows[2].action!.text, "Prefer the rechecked evidence", "reconciliation"]) {
+    expect(decision).not.toContain(text);
+  }
+  await preview.setInputFiles(file(recovered));
+  await input("Replace my current case and its pending fields").check();
+  await button("Restore reviewed case").click();
+  expect(await download("Download private case")).toBe(combined);
+  expect(await download("Download amendment recovery")).toBe(recovered);
+  page.once("dialog", dialog => dialog.accept());
+  await button("Return to previous closeout").click();
+  expect(await download("Download private case")).toBe(original);
+  expect(writes).toEqual([]);
+});

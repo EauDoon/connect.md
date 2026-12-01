@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Local maintenance
 
+- Guest reviewers can reconcile two amendment recovery files from the same private closeout, resolve competing requirement rows, and retain the decision in a private receipt.
+
 - Reopening a guest role case now retains its prior closeout. Owners can review and accept an amendment, return to the closed decision, or save both cases in one private recovery file.
 
 - The guest role workspace can verify a received decision against its frozen inputs or a chosen closed case. Owners can download both exact source files for comparison.

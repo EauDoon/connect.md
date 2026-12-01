@@ -12,7 +12,10 @@ export function emptyJournal(earlierUnknown: boolean): ReviewJournal {
 }
 
 export function appendReview(journal: ReviewJournal, events: ReviewEvent[]): ReviewJournal {
-  const entries = [...journal.entries, ...events];
+  // Paired recovery files bind the exact serialized backups. Use the same
+  // member order as readJournal for every producer, including source refreshes.
+  const recorded = events.map(({row, revision, operation, note, status}) => ({row, revision, operation, note, status}));
+  const entries = [...journal.entries, ...recorded];
   const excess = Math.max(0, entries.length - JOURNAL_LIMIT);
   return { ...journal, omitted: Math.min(Number.MAX_SAFE_INTEGER, journal.omitted + excess), entries: entries.slice(excess) };
 }

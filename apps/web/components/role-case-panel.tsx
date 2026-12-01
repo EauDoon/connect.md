@@ -7,6 +7,7 @@ import { CloseoutChanges, RoleCloseoutComparison } from "./role-closeout-compari
 import { useRoleCaseSession } from "./role-case-session";
 import { RoleDecisionVerification } from "./role-decision-verification";
 import { amendmentImpact, writeAmendmentRecovery } from "@/lib/role-amendment";
+import { LastReconciliation, ReconcileAmendment } from "./reconcile-amendment";
 import { RoleCaseImport } from "./role-case-import";
 import { writePrivateBackup } from "@/lib/role-case-backup";
 import { Button } from "@/components/ui/button";
@@ -182,6 +183,7 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
           <summary className="min-h-11 cursor-pointer">Review amendment changes</summary>
           {showAmendment && <CloseoutChanges reference={previousCloseout} current={c} />}
         </details>
+        <ReconcileAmendment previous={previousCloseout} current={c} />
         <p>A private case download saves the working case alone. Amendment recovery saves both cases and their recorded notes. Save pending fields first to include them.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void exportRecovery(c, previousCloseout)}>Download amendment recovery</Button>
@@ -226,6 +228,7 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
       </div>
       {c.closed && <p>The decision summary identifies requirements by position in the frozen brief and includes SHA-256 fingerprints of the source and brief, assessments, line numbers and follow-up completion.</p>}
       <details><summary className="min-h-11 cursor-pointer">Case history</summary><ol>{c.history.map((item, i) => <li key={i}>Revision {item.revision} · {item.event} {item.reason}</li>)}</ol></details>
+      {c.reconciliation && <LastReconciliation receipt={c.reconciliation} />}
       <RoleCloseoutComparison current={c} key={epoch} />
       <Button variant="danger" onClick={() => { if (window.confirm("Discard this role case from memory? Save a private backup first.")) install(null); }}>Discard case</Button>
     </>}

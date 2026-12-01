@@ -1,3 +1,4 @@
+import { readReconciliationReceipt, type ReconciliationReceipt } from "./role-reconciliation-receipt";
 import { appendReview, emptyJournal, readJournal, type ReviewEvent, type ReviewJournal } from "./role-case-journal";
 import { sourceFingerprint } from "./source-fingerprint";
 import { evidenceLines, headingLabel, parseRequirements, sameHeading, type HeadingContext } from "./role-brief";
@@ -16,6 +17,7 @@ type Entry = { event: "opened" | "refreshed" | "closed" | "reopened"; reason: st
 export type RoleCase = {
   version: 2; name: string; brief: string; markdown: string; rows: CaseRow[];
   closed: boolean; history: Entry[]; revision: number; journal: ReviewJournal;
+  reconciliation?: ReconciliationReceipt;
 };
 
 function check(condition: unknown, message: string): asserts condition {
@@ -119,17 +121,17 @@ export function reviewSource(c: RoleCase, markdown: string) {
         const line = matches[0].line;
         if (line === item.line) counts.preserved++;
         else counts.moved++;
-        return { text: item.text, line };
+        return { line, text: item.text };
       }
       counts.unresolved++;
-      const previous = prior ? { revision: c.revision, line: prior.line, section: shortSection(prior.context) } : item.previous;
+      const previous = prior ? { line: prior.line, revision: c.revision, section: shortSection(prior.context) } : item.previous;
       let problem = "The heading path changed or repeats.";
       if (!prior) problem = "This citation already needs a decision.";
       else if (!matches.length) problem = "No current body line matches the excerpt.";
       else if (oldText.get(item.text)?.length !== 1 || matches.length !== 1) problem = "The excerpt repeats in a source.";
       issues.push({requirement: index + 1, slot: slot + 1, previous, text: item.text, problem, total: matches.length,
         candidates: matches.slice(0, 4).map(match => ({line: match.line, section: shortSection(match.context)}))});
-      return previous ? { text: item.text, line: null, previous } : item;
+      return previous ? { line: null, text: item.text, previous } : item;
     });
     return { ...row, citations, status: "unreviewed" as const, rationale: "" };
   });
@@ -271,5 +273,7 @@ export function restoreCase(raw: string): RoleCase {
   });
   check(value.revision === c.revision && value.closed === c.closed && (!c.closed || !blockers(c).length), "Invalid closeout state.");
   c.journal = readJournal(value.journal, c.rows.length, c.revision);
+  if (Object.hasOwn(value, "reconciliation"))
+    c.reconciliation = readReconciliationReceipt(value.reconciliation, c.rows.length, c.revision);
   return c;
 }
