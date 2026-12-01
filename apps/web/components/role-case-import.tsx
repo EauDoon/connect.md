@@ -7,12 +7,12 @@ import { useRoleCaseSession } from "./role-case-session";
 import { Button } from "./ui/button";
 import { normaliseDraftSource, PROFILE_RESUME_MAX_UTF8_BYTES } from "@/lib/markdown";
 import { type RoleCase } from "@/lib/role-case";
-import { openPrivateBackup, type PrivateBackup } from "@/lib/role-case-backup";
+import { openCaseRecovery, type CaseRecovery } from "@/lib/role-amendment";
 
-export function RoleCaseImport({install}: {install: (next: RoleCase) => void}) {
+export function RoleCaseImport({install}: {install: (next: RoleCase, previous?: RoleCase) => void}) {
   const { markdown, revision, replaceMarkdown } = useDraft();
-  const { active, reviewToken, pending, needsBackup } = useRoleCaseSession();
-  const [preview, setPreview] = useState<{backup: PrivateBackup; token: object; revision: number} | null>(null);
+  const { active, previousCloseout, reviewToken, pending, needsBackup } = useRoleCaseSession();
+  const [preview, setPreview] = useState<{backup: CaseRecovery; token: object; revision: number} | null>(null);
   const [error, setError] = useState("");
   const [replace, setReplace] = useState(false);
   const [acknowledge, setAcknowledge] = useState(false);
@@ -26,7 +26,7 @@ export function RoleCaseImport({install}: {install: (next: RoleCase) => void}) {
     reset();
     const id = sequence.current;
     try {
-      const backup = await openPrivateBackup(file);
+      const backup = await openCaseRecovery(file);
       if (sequence.current === id) setPreview({backup, token: reviewToken, revision});
     } catch (cause) {
       if (sequence.current === id) setError(cause instanceof Error ? cause.message : "Cannot read private case.");
@@ -47,8 +47,10 @@ export function RoleCaseImport({install}: {install: (next: RoleCase) => void}) {
     {error && <p role="alert">{error}</p>}
     {preview && next && <>
       <p>{preview.backup.checked ? "Backup checksum matches." : "Legacy backup without a checksum."} Structure and citation checks passed. A checksum detects file changes and does not identify the author.</p>
+      {preview.backup.previous && <p>Amendment recovery includes the working case and its previous closeout.</p>}
       <p>Incoming case · {next.name} · {next.rows.length} requirements · revision {next.revision} · {next.closed ? "Closed" : "Open"}.</p>
       {active && <p>Current case · {active.name} · revision {active.revision}{needsBackup ? " · Unbacked changes" : ""}{pending ? " · Pending fields" : ""}.</p>}
+      {previousCloseout && <p>Restoring will replace the current amendment and its previous closeout.</p>}
       {stale ? <><p role="status">The case or editor changed after preview. Review the current state before restoring.</p>
         <Button variant="secondary" onClick={() => {setPreview({...preview, token: reviewToken, revision}); setReplace(false); setAcknowledge(false); setDiff(false);}}>Review backup again</Button></> :
         <>
@@ -65,7 +67,7 @@ export function RoleCaseImport({install}: {install: (next: RoleCase) => void}) {
       <Button disabled={!!stale || (!!active && !acknowledge)} onClick={() => {
         if (stale || (active && !acknowledge)) return;
         if (replace && reversible) replaceMarkdown(next.markdown);
-        install(next); reset();
+        install(next, preview.backup.previous); reset();
       }}>Restore reviewed case</Button>
       <Button variant="secondary" onClick={reset}>Cancel restore</Button>
     </>}

@@ -9,6 +9,7 @@ type ReviewFields = { line?: string; status?: Assessment; rationale?: string; ac
 
 function useCaseState() {
   const [active, setActive] = useState<RoleCase | null>(null);
+  const [previousCloseout, setPreviousCloseout] = useState<RoleCase | null>(null);
   const [needsBackup, setNeedsBackup] = useState(false);
   const [visible, setVisible] = useState(false);
   const [brief, setBrief] = useState("");
@@ -24,6 +25,8 @@ function useCaseState() {
   }
 
   function commit(next: RoleCase) {
+    if (next.closed) setPreviousCloseout(null);
+    else if (latest.current?.closed) setPreviousCloseout(latest.current);
     latest.current = next;
     setActive(next);
     setNeedsBackup(true);
@@ -32,7 +35,8 @@ function useCaseState() {
       setFields({});
     }
   }
-  function install(next: RoleCase | null) {
+  function install(next: RoleCase | null, previous?: RoleCase) {
+    setPreviousCloseout(previous ?? null);
     latest.current = next;
     setActive(next);
     setNeedsBackup(false);
@@ -61,7 +65,7 @@ function useCaseState() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [needsBackup, pending]);
   function discardPending() { setFields({}); setReason(""); }
-  return { discardPending, active, needsBackup, pending, hasRowEdits, commit, install, markBackupRequested, reviewToken,
+  return { discardPending, active, previousCloseout, needsBackup, pending, hasRowEdits, commit, install, markBackupRequested, reviewToken,
     visible, setVisible, name, setName, brief, setBrief, selected, setSelected, reason, setReason,
     fields: fields[selected] ?? {}, editFields, clearFields };
 }
