@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import { openCaseRecovery, type CaseRecovery } from "@/lib/role-amendment";
-import { auditReconciliation, type ReceiptAudit } from "@/lib/role-reconciliation-audit";
+import type { ReceiptAudit } from "@/lib/role-reconciliation-audit";
+import { auditWithRetention, type RetentionContext } from "@/lib/role-retention";
+import { RoleRetentionReview } from "./role-retention-review";
 import { Button } from "./ui/button";
 import { RoleRowRecovery } from "./role-row-recovery";
 
@@ -21,7 +23,7 @@ async function readFile(file: File, slot: Slot) {
 export function RoleReconciliationAudit({download}: {download: (name: string, data: string, type: string) => void}) {
   const [files, setFiles] = useState<Partial<Record<Slot, File>>>({});
   const [epoch, setEpoch] = useState(0);
-  const [report, setReport] = useState<(ReceiptAudit & {result: CaseRecovery; current: CaseRecovery; incoming: CaseRecovery}) | null>(null);
+  const [report, setReport] = useState<(ReceiptAudit & {context: RetentionContext; result: CaseRecovery; current: CaseRecovery; incoming: CaseRecovery}) | null>(null);
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const request = useRef(0);
@@ -40,8 +42,8 @@ export function RoleReconciliationAudit({download}: {download: (name: string, da
     setChecking(true);
     try {
       const [out, a, b] = await Promise.all([readFile(result, "result"), readFile(current, "current"), readFile(incoming, "incoming")]);
-      const next = await auditReconciliation(out, a, b);
-      if (sequence === request.current) setReport({...next, result:out, current:a, incoming:b});
+      const {audit, context} = await auditWithRetention(out, a, b);
+      if (sequence === request.current) setReport({...audit, context, result:out, current:a, incoming:b});
     } catch (cause) {
       if (sequence === request.current) setError(cause instanceof Error ? cause.message : "Could not audit the selected files.");
     } finally {
@@ -76,6 +78,7 @@ export function RoleReconciliationAudit({download}: {download: (name: string, da
         <p>These checks compare file contents. Authorship, timing and the merits of the decision require separate evidence.</p>
       </section>}
       {report && <RoleRowRecovery audit={report} result={report.result} current={report.current} incoming={report.incoming} download={download} />}
+      {report && <RoleRetentionReview audit={report} context={report.context} result={report.result} current={report.current} incoming={report.incoming} download={download} />}
     </div>
   </details>;
 }
