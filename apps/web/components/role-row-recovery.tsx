@@ -13,7 +13,7 @@ type Props = {
   download: (name: string, data: string, type: string) => void;
 };
 
-function PrivateRow({label, row}: {label: string; row: CaseRow}) {
+export function PrivateRow({label, row}: {label: string; row: CaseRow}) {
   return <div className="rounded border border-white/15 p-2">
     <strong>{label}</strong><p>Assessment · {row.status}</p>
     <p className="break-words">Rationale · {row.rationale || "None"}</p>

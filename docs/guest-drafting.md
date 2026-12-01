@@ -362,3 +362,41 @@ Keep the original and recovered files private. To check the result, audit
 the new copy against the same two originals. A later source revision needs
 a fresh evidence review, including when its text has returned to the same
 bytes. The owner decides which later edits to keep.
+
+### Keep an intentional difference
+
+After a private audit, open **Review differences to keep**. Inspect the
+recorded and current values. Select each difference you deliberately want
+to keep, give a private reason for that row, then choose **Record retention
+choices**. The review lists the retained positions and the differences
+still awaiting a decision. The audit above it continues to show all
+factual differences. The case, its lifecycle, and the minimized decision
+are unaffected.
+
+Use **Download private retention record** to keep this review across
+sessions. In a fresh workspace, audit the same result and original
+amendments, select the file under **Private retention record to review**,
+inspect the positions and reasons, then choose **Use reviewed retention
+record**. Cancel keeps the current review. To withdraw a choice, uncheck
+it, record the revised choices, and download the revised file. Clearing all
+choices records all differences as unreviewed. Closing the review or
+changing the audited files clears the in-memory choices.
+
+The record binds the complete result case and its rollback case when
+present, both original working cases, the common closeout, and the complete
+recorded and result values of each retained row. A private-only edit, a
+source revision, or switching between an ordinary result and a paired
+recovery requires a separate review. Keep the retention file private.
+It contains the reasons entered by its owner. Actual case files retain
+their existing formats and open in earlier readers.
+
+The v1 retention file is a UTF-8 JSON array limited to 64 KiB. In order
+it contains the format string `connect.md/private-retention`, version
+`1`, a five-element array of result, rollback (or null), base, current
+and incoming SHA-256 values, retained rows sorted by position, and a
+checksum. Each row contains its one-based position, recorded row digest,
+result row digest and reason. The checksum is the lowercase SHA-256 of
+the UTF-8 compact JSON serialization of the first four elements together.
+Someone holding the files can generate new choices and checksums. The
+record does not prove authorship or determine which of several records
+is the most recent.
