@@ -196,14 +196,18 @@ export function reopenCase(c: RoleCase, reason: string) {
   return record({ ...c, closed: false }, "reopened", reason);
 }
 
+export function decisionRows(c: RoleCase) {
+  return c.rows.map(({ required, status, citations, action }, index) => ({
+    number: index + 1, required, assessment: status, lines: citations.map(item => item.line),
+    followUpCompleted: action?.done ?? null,
+  }));
+}
+
 export async function handoff(c: RoleCase) {
   check(c.closed && !blockers(c).length, "Close the case before exporting a decision.");
   const [briefSha256, sourceSha256] = await Promise.all([sourceFingerprint(c.brief), sourceFingerprint(c.markdown)]);
   return { briefSha256, sourceSha256, format: "connect.md/role-decision", version: 2, revision: c.revision,
-    requirements: c.rows.map(({ required, status, citations, action }, index) => ({
-      number: index + 1, required, assessment: status, lines: citations.map(item => item.line),
-      followUpCompleted: action?.done ?? null,
-    })) };
+    requirements: decisionRows(c) };
 }
 
 function object(value: unknown): asserts value is Record<string, unknown> {
