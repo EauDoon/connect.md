@@ -821,6 +821,12 @@ test("retain intentional audited differences across private guest reviews", asyn
     await desk.text("Review differences to keep").click();
   }
   await audit(owner,result);
+  const privateRationale = owner.text("Rationale · Later waiver.");
+  await expect(privateRationale).toHaveCount(0);
+  await owner.text("Inspect difference for requirement 2").click();
+  await expect(privateRationale).toBeVisible();
+  await owner.text("Inspect difference for requirement 2").click();
+  await expect(privateRationale).toHaveCount(0);
   await owner.field("Keep difference for requirement 2").check();
   await expect(owner.btn("Record retention choices")).toBeDisabled();
   await owner.field("Reason to keep requirement 2").fill("Private owner reason.");
