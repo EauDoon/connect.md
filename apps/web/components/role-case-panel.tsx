@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { evidenceLines, headingLabel } from "@/lib/role-brief";
 import { LineDiffView } from "@/components/line-diff-view";
-import { RoleCloseoutComparison } from "./role-closeout-comparison";
+import { CloseoutChanges, RoleCloseoutComparison } from "./role-closeout-comparison";
 import { useRoleCaseSession } from "./role-case-session";
 import { RoleDecisionVerification } from "./role-decision-verification";
+import { amendmentImpact, writeAmendmentRecovery } from "@/lib/role-amendment";
 import { RoleCaseImport } from "./role-case-import";
 import { writePrivateBackup } from "@/lib/role-case-backup";
 import { Button } from "@/components/ui/button";
@@ -113,8 +114,9 @@ function RequirementReview({ c, index, edit, onLine, stale }: {
 }
 
 export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
-  const { active: c, commit, install: installSession, name, setName, reason, setReason,
+  const { active: c, previousCloseout, commit, install: installSession, name, setName, reason, setReason,
     selected: index, setSelected: setIndex, needsBackup, pending, hasRowEdits, discardPending, markBackupRequested } = useRoleCaseSession();
+  const [showAmendment, setShowAmendment] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
   const [message, setMessage] = useState("");
   const [epoch, setEpoch] = useState(0);
@@ -125,12 +127,13 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
     catch (err) { return { counts: null, issues: [], error: err instanceof Error ? err.message : "Cannot compare this draft." }; }
   }, [c, stale, markdown]);
   const issues = c ? blockers(c) : [];
+  const impact = previousCloseout && c ? amendmentImpact(previousCloseout, c) : null;
   function edit(operation: () => RoleCase) {
     try { commit(operation()); setMessage("Case updated."); return true; }
     catch (err) { setMessage(err instanceof Error ? err.message : "Could not update the case."); return false; }
   }
-  function install(next: RoleCase | null) {
-    installSession(next); setEpoch(epoch + 1); setMessage("");
+  function install(next: RoleCase | null, previous?: RoleCase) {
+    setShowAmendment(false); installSession(next, previous); setEpoch(epoch + 1); setMessage("");
   }
   async function exportDecision(reviewed: RoleCase) {
     try {
@@ -140,12 +143,19 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
       setMessage(err instanceof Error ? err.message : "Could not export the decision.");
     }
   }
-  async function exportBackup(reviewed: RoleCase) {
+  async function exportBackup(reviewed: RoleCase, previous = false) {
     try {
       const text = await writePrivateBackup(reviewed);
-      download("private-role-case.json", text, "application/json");
-      markBackupRequested(reviewed);
+      download(previous ? "previous-private-closeout.json" : "private-role-case.json", text, "application/json");
+      if (!previousCloseout) markBackupRequested(reviewed);
     } catch (err) { setMessage(err instanceof Error ? err.message : "Could not create backup."); }
+  }
+  async function exportRecovery(reviewed: RoleCase, previous: RoleCase) {
+    try {
+      const file = await writeAmendmentRecovery(previous, reviewed);
+      download("private-role-amendment.json", file, "application/json");
+      markBackupRequested(reviewed);
+    } catch (err) { setMessage(err instanceof Error ? err.message : "Could not create amendment recovery."); }
   }
   return <section className="mt-4 space-y-3 border-t border-white/15 pt-4">
     <h3 className="font-semibold text-white">Local role case</h3>
@@ -155,9 +165,34 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
     <RoleCaseImport key={epoch} install={install} />
     <RoleDecisionVerification />
     {c && <>
-      <p role="status">{needsBackup ? "Case changes need a private backup." : "This case matches the last requested or restored private backup."}{pending && " Unsubmitted fields stay in this tab. Save or discard pending row edits before closeout. Only recorded case changes enter a backup."}</p>
+      <p role="status">{needsBackup ? (previousCloseout ? "Download amendment recovery to save both cases." : "Case changes need a private backup.") : "This case matches the last requested or restored private backup."}{pending && " Unsubmitted fields stay in this tab. Save or discard pending row edits before closeout. Only recorded case changes enter a backup."}</p>
       {pending && <Button variant="secondary" onClick={() => { if (window.confirm("Discard all unsubmitted role review fields? Recorded case decisions stay in the case.")) discardPending(); }}>Discard unsubmitted fields</Button>}
       <h4 className="text-white">{c.name} · revision {c.revision} · {c.closed ? "Closed" : "Open"}</h4>
+      {previousCloseout && impact && <section className="space-y-2 rounded-md border border-white/15 p-3">
+        <h4 className="font-semibold text-white">Proposed amendment</h4>
+        <p>Closing the reviewed case accepts the working decision. Returning restores the previous closeout and discards this amendment. The editor draft stays in place.</p>
+        <p>{impact.rows.length || impact.sourceChanged || impact.revisionChanged
+          ? "Recorded fields differ from the previous decision summary."
+          : "Recorded fields match the previous decision summary."}
+          {impact.rows.length > 0 && " Changed requirement positions: " + impact.rows.join(", ") + "."}
+          {impact.sourceChanged && " The frozen source fingerprint will change."}
+          {impact.revisionChanged && " The source revision will change."}
+        </p>
+        <details open={showAmendment} onToggle={event => setShowAmendment(event.currentTarget.open)}>
+          <summary className="min-h-11 cursor-pointer">Review amendment changes</summary>
+          {showAmendment && <CloseoutChanges reference={previousCloseout} current={c} />}
+        </details>
+        <p>A private case download saves the working case alone. Amendment recovery saves both cases and their recorded notes. Save pending fields first to include them.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => void exportRecovery(c, previousCloseout)}>Download amendment recovery</Button>
+          <Button variant="secondary" onClick={() => void exportBackup(previousCloseout, true)}>Download previous closeout</Button>
+          <Button variant="danger" onClick={() => {
+            if (window.confirm("Discard this amendment and its pending fields, and return to the previous closed case?")) {
+              setShowAmendment(false); edit(() => previousCloseout);
+            }
+          }}>Return to previous closeout</Button>
+        </div>
+      </section>}
       <details><summary className="min-h-11 cursor-pointer">Frozen requirements</summary><pre className="whitespace-pre-wrap break-words">{c.brief}</pre></details>
       {revision && <section className="space-y-2"><strong>Editor differs from the frozen draft.</strong>
         {revision.counts ? <><p>Citations preserved {revision.counts.preserved}, moved {revision.counts.moved}, unresolved {revision.counts.unresolved}. Refreshing requires a new assessment for every row.</p>
