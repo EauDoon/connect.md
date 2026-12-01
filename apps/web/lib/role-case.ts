@@ -1,3 +1,4 @@
+import { readReconciliationReceipt, type ReconciliationReceipt } from "./role-reconciliation-receipt";
 import { appendReview, emptyJournal, readJournal, type ReviewEvent, type ReviewJournal } from "./role-case-journal";
 import { sourceFingerprint } from "./source-fingerprint";
 import { evidenceLines, headingLabel, parseRequirements, sameHeading, type HeadingContext } from "./role-brief";
@@ -16,6 +17,7 @@ type Entry = { event: "opened" | "refreshed" | "closed" | "reopened"; reason: st
 export type RoleCase = {
   version: 2; name: string; brief: string; markdown: string; rows: CaseRow[];
   closed: boolean; history: Entry[]; revision: number; journal: ReviewJournal;
+  reconciliation?: ReconciliationReceipt;
 };
 
 function check(condition: unknown, message: string): asserts condition {
@@ -271,5 +273,7 @@ export function restoreCase(raw: string): RoleCase {
   });
   check(value.revision === c.revision && value.closed === c.closed && (!c.closed || !blockers(c).length), "Invalid closeout state.");
   c.journal = readJournal(value.journal, c.rows.length, c.revision);
+  if (Object.hasOwn(value, "reconciliation"))
+    c.reconciliation = readReconciliationReceipt(value.reconciliation, c.rows.length, c.revision);
   return c;
 }
