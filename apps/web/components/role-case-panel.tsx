@@ -166,7 +166,7 @@ export default function RoleCasePanel({ brief, markdown, onLine }: Props) {
       <Button onClick={() => edit(() => createCase(name, brief, markdown))}>Freeze draft and requirements</Button></>}
     <RoleCaseImport key={epoch} install={install} />
     <RoleDecisionVerification />
-    <RoleReconciliationAudit key={"receipt-audit-" + epoch} />
+    <RoleReconciliationAudit key={"receipt-audit-" + epoch} download={download} />
     {c && <>
       <p role="status">{needsBackup ? (previousCloseout ? "Download amendment recovery to save both cases." : "Case changes need a private backup.") : "This case matches the last requested or restored private backup."}{pending && " Unsubmitted fields stay in this tab. Save or discard pending row edits before closeout. Only recorded case changes enter a backup."}</p>
       {pending && <Button variant="secondary" onClick={() => { if (window.confirm("Discard all unsubmitted role review fields? Recorded case decisions stay in the case.")) discardPending(); }}>Discard unsubmitted fields</Button>}
