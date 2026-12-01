@@ -245,6 +245,7 @@ test("revised headings require an explicit private citation decision before clos
   await button("Open role case workspace").click();
   const upload = input("Preview private case backup");
   const restore = button("Restore reviewed case");
+  await expect(upload).toBeVisible();
   await page.context().setOffline(true);
   await upload.setInputFiles(file(original));
   await expect(page.getByText(/Backup checksum matches/)).toBeVisible();
