@@ -309,3 +309,34 @@ Version 2 files without a receipt remain supported. Earlier readers can open
 new private cases and may omit the receipt on re-export. Minimized decisions
 retain their existing schema and exclude private reasons, branch fingerprints
 and receipts. The comparison uses local files and needs no account.
+
+### Audit a saved reconciliation
+
+In the local role case workspace, open **Audit a private reconciliation
+receipt**. Select the result (a private case or amendment recovery) and
+the two original amendment recovery files in their original current and
+incoming positions. An open or closed result works. The check works in an
+empty workspace and can also run while another case has unsaved edits.
+Closing the audit or choosing **Clear audit files** releases the selections.
+
+**Audit selected files** checks each backup, binds both original branches to
+the private closeout and recomputes every selected row. It checks that the
+recorded choices cover the original conflicts and incoming-only changes,
+that the resulting row fingerprints agree, and that any overlapping private
+review events agree. The result names the row positions, their original
+classification and the selected side. It also shows how many choice events
+the bounded history still retains. Once the journal counter saturates, its
+remaining entries cannot be aligned with the originals.
+
+Read the selected result separately from the original choices. A new
+private rationale can make one row differ even when the shared decision
+has identical bytes. A source refresh can change several rows. The audit
+reports the revision and compares the actual frozen text as separate facts.
+Differences do not establish when or why a file changed. Anyone holding the
+inputs can generate new checksums. The audit cannot establish authorship or
+the merits of a judgment.
+
+Use the original private files that you already hold. Earlier cases without
+a reconciliation receipt and minimized decisions lack the inputs for this
+check. The audit creates no new export and stores no private evidence in
+the active case or the shared decision.
