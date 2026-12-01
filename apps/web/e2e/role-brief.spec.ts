@@ -408,3 +408,102 @@ test("verify a downloaded role decision against explicitly selected sources or a
   await expect(caseName).toHaveValue("");
   expect(writes).toEqual([]);
 });
+
+test("abandon or accept a proposed amendment and recover both cases offline", async ({ page: owner, context }) => {
+  const { readFile } = await import("node:fs/promises");
+  const legacy = await readFile("tests/fixtures/role-case-v2-legacy.json");
+  const fixture = JSON.parse(legacy.toString("utf8"));
+  const file = (buffer: Buffer) => ({ name: "case.json", mimeType: "application/json", buffer });
+  async function workspace(page: typeof owner) {
+    await page.goto("/md");
+    await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+    await page.getByText("Compare a role brief with this draft", { exact: true }).click();
+    await page.getByRole("button", { name: "Open role case workspace", exact: true }).click();
+    await expect(page.getByLabel("Preview private case backup")).toBeVisible();
+  }
+  async function download(page: typeof owner, name: string) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name, exact: true }).click();
+    const chunks: Buffer[] = [];
+    for await (const chunk of (await (await pending).createReadStream())!) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  }
+
+  const recipient = await context.newPage();
+  await workspace(owner);
+  await workspace(recipient);
+  const writes: string[] = [];
+  context.on("request", request => {
+    if (!["GET", "HEAD"].includes(request.method())) writes.push(request.method());
+  });
+  await context.setOffline(true);
+
+  await owner.getByLabel("Preview private case backup").setInputFiles(file(legacy));
+  await owner.getByLabel("Also restore the frozen source to the editor").check();
+  await owner.getByRole("button", { name: "Restore reviewed case" }).click();
+  const originalCase = await download(owner, "Download private case");
+  const originalDecision = await download(owner, "Download decision summary");
+  await owner.getByLabel("Reopening reason").fill("Revisit this synthetic judgement");
+  await owner.getByRole("button", { name: "Reopen case" }).click();
+  await expect(owner.getByRole("heading", { name: "Proposed amendment" })).toBeVisible();
+  await owner.getByLabel("Assessment rationale").fill("Synthetic private-only change");
+  await owner.getByRole("button", { name: "Save assessment" }).click();
+  await expect(owner.getByText("Recorded fields match the previous decision summary.", { exact: true })).toBeVisible();
+  const rationale = "Synthetic amendment rationale";
+  await owner.getByRole("combobox", { name: "Assessment", exact: true }).selectOption("waived");
+  await owner.getByLabel("Assessment rationale").fill(rationale);
+  await owner.getByRole("button", { name: "Save assessment" }).click();
+  await expect(owner.getByText(/Recorded fields differ from the previous decision summary. Changed requirement positions: 1/)).toBeVisible();
+  await owner.getByText("Review amendment changes", { exact: true }).click();
+  await expect(owner.getByText(/Assessment changed from supported to waived/)).toBeVisible();
+  expect(await download(owner, "Download previous closeout")).toEqual(originalCase);
+  const recovery = await download(owner, "Download amendment recovery");
+
+  const editor = recipient.getByLabel("Canonical Markdown source", { exact: true });
+  const divergent = "## Unrelated guest draft\nKeep this exact text.";
+  await editor.fill(divergent);
+  const preview = recipient.getByLabel("Preview private case backup");
+  const recoveryLabel = recipient.getByText("Amendment recovery includes the working case and its previous closeout.", { exact: true });
+  const restore = recipient.getByRole("button", { name: "Restore reviewed case" });
+  const raw = recovery.toString("utf8");
+  expect(raw).toContain(rationale);
+  await preview.setInputFiles(file(Buffer.from(raw.replace(rationale, "Altered saved assessment"))));
+  await expect(recipient.getByText("Amendment recovery checksum mismatch.", { exact: true })).toBeVisible();
+  await expect(restore).toHaveCount(0);
+  await expect(recipient.getByLabel("Case name", { exact: true })).toHaveValue("");
+  await expect(editor).toHaveValue(divergent);
+  await preview.setInputFiles(file(recovery));
+  await expect(recoveryLabel).toBeVisible();
+  await restore.click();
+  await expect(editor).toHaveValue(divergent);
+  await expect(recipient.getByRole("heading", { name: "Proposed amendment" })).toBeVisible();
+  const pendingReason = recipient.getByLabel("Closeout reason", { exact: true });
+  await pendingReason.fill("Unsaved rationale to preserve on cancel");
+  const revert = recipient.getByRole("button", { name: "Return to previous closeout", exact: true });
+  recipient.once("dialog", dialog => dialog.dismiss());
+  await revert.click();
+  await expect(pendingReason).toHaveValue("Unsaved rationale to preserve on cancel");
+  await expect(recipient.getByRole("heading", { name: "Analysis · Required · waived" })).toBeVisible();
+  recipient.once("dialog", dialog => dialog.accept());
+  await revert.click();
+  await expect(recipient.getByRole("heading", { name: "Analysis · Required · supported" })).toBeVisible();
+  await expect(recipient.getByRole("heading", { name: "Proposed amendment" })).toHaveCount(0);
+  expect(await download(recipient, "Download private case")).toEqual(originalCase);
+  expect(await download(recipient, "Download decision summary")).toEqual(originalDecision);
+  await expect(editor).toHaveValue(divergent);
+
+  await owner.getByLabel("Closeout reason", { exact: true }).fill("Accept the revised judgement");
+  await owner.getByRole("button", { name: "Close reviewed case" }).click();
+  await expect(owner.getByRole("heading", { name: "Proposed amendment" })).toHaveCount(0);
+  const accepted = await download(owner, "Download decision summary");
+  const before = JSON.parse(originalDecision.toString("utf8"));
+  const after = JSON.parse(accepted.toString("utf8"));
+  expect(after.requirements[0].assessment).toBe("waived");
+  expect(after.sourceSha256).toBe(before.sourceSha256);
+  expect(after.briefSha256).toBe(before.briefSha256);
+  expect(after.revision).toBe(before.revision);
+  for (const privateText of [fixture.name, fixture.markdown, fixture.rows[0].rationale, rationale]) {
+    expect(accepted.toString("utf8")).not.toContain(privateText);
+  }
+  expect(writes).toEqual([]);
+});

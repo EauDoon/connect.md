@@ -10,11 +10,28 @@ function lineList(lines: (number | null)[]) {
   return lines.length ? lines.map(line => line ?? "unresolved").join(", ") : "none";
 }
 
+export function CloseoutChanges({reference, current}: {reference: RoleCase; current: RoleCase}) {
+  const comparison = useMemo(() => compareCloseout(reference, current), [reference, current]);
+  return <>
+    {comparison.changes.some(change => change.uncertain) && <p>Repeated heading paths make some citation attributions uncertain across these sources.</p>}
+    <p role="status">{comparison.changes.filter(change => change.changed).length} of {comparison.total} requirements changed. Frozen source {comparison.sameSource ? "matches exactly" : "differs"}.</p>
+    <p>Reference revision {comparison.referenceRevision} was closed. Current revision {comparison.currentRevision} is {comparison.currentClosed ? "closed" : "open"}.</p>
+    {comparison.closedReasonChanged && <p>Closeout reason changed.</p>}
+    <ol className="space-y-2">{comparison.changes.map(change => <li key={change.number} className="rounded-md border border-white/15 p-3">
+      <strong>Requirement {change.number} · {change.required ? "Required" : "Preferred"}</strong>
+      {change.assessment && <p>Assessment changed from {change.before.status} to {change.after.status}.</p>}
+      {change.rationale && <p>Assessment rationale changed.</p>}
+      {change.uncertain && <p>Verify this citation’s role context against the original source.</p>}
+      {change.evidence && <p>Cited evidence changed. Reference lines {lineList(change.before.lines)}. Current lines {lineList(change.after.lines)}.</p>}
+      {change.followUp && <p>Follow-up changed. Reference {change.before.action}. Current {change.after.action}.{change.actionText && " Action text changed."}</p>}
+    </li>)}</ol>
+  </>;
+}
+
 export function RoleCloseoutComparison({ current }: { current: RoleCase }) {
   const [reference, setReference] = useState<RoleCase | null>(null);
   const [error, setError] = useState("");
   const selection = useRef(0);
-  const comparison = useMemo(() => reference && compareCloseout(reference, current), [reference, current]);
 
   function clear() {
     selection.current++;
@@ -45,19 +62,8 @@ export function RoleCloseoutComparison({ current }: { current: RoleCase }) {
         }} />
       </label>
       {error && <p role="alert">{error}</p>}
-      {comparison && <>
-        {comparison.changes.some(change => change.uncertain) && <p>Repeated heading paths make some citation attributions uncertain across these sources.</p>}
-        <p role="status">{comparison.changes.filter(change => change.changed).length} of {comparison.total} requirements changed. Frozen source {comparison.sameSource ? "matches exactly" : "differs"}.</p>
-        <p>Reference revision {comparison.referenceRevision} was closed. Current revision {comparison.currentRevision} is {comparison.currentClosed ? "closed" : "open"}.</p>
-        {comparison.closedReasonChanged && <p>Closeout reason changed.</p>}
-        <ol className="space-y-2">{comparison.changes.map(change => <li key={change.number} className="rounded-md border border-white/15 p-3">
-          <strong>Requirement {change.number} · {change.required ? "Required" : "Preferred"}</strong>
-          {change.assessment && <p>Assessment changed from {change.before.status} to {change.after.status}.</p>}
-          {change.rationale && <p>Assessment rationale changed.</p>}
-          {change.uncertain && <p>Verify this citation’s role context against the original source.</p>}
-          {change.evidence && <p>Cited evidence changed. Reference lines {lineList(change.before.lines)}. Current lines {lineList(change.after.lines)}.</p>}
-          {change.followUp && <p>Follow-up changed. Reference {change.before.action}. Current {change.after.action}.{change.actionText && " Action text changed."}</p>}
-        </li>)}</ol>
+      {reference && <>
+        <CloseoutChanges reference={reference} current={current} />
         <p>Line numbers refer to each case’s frozen source. The comparison stays in this view and leaves both cases intact.</p>
         <Button variant="secondary" onClick={clear}>Clear closeout comparison</Button>
       </>}
