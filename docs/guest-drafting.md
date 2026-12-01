@@ -338,5 +338,27 @@ the merits of a judgment.
 
 Use the original private files that you already hold. Earlier cases without
 a reconciliation receipt and minimized decisions lack the inputs for this
-check. The audit creates no new export and stores no private evidence in
-the active case or the shared decision.
+check. An audit alone leaves your active case and shared decision intact.
+
+### Recover selected rows after an audit
+
+When a result differs at the original frozen source revision, open
+**Recover selected requirement rows**. Inspect the private values for each
+requirement and choose the complete recorded rows to recover. Each selected
+row takes its assessment, rationale, ordered citations and follow-up from
+the verified original branch. Unselected rows retain all their later edits.
+Enter a private recovery reason, select **Prepare private recovery copy**,
+review the positions, then select **Download recovered private copy**.
+Changing a selection, reason or input file clears the prepared copy.
+
+A closed result becomes an open amendment whose previous closeout is the
+audited closed case. An existing amendment retains its previous closeout.
+An ordinary open case produces an ordinary private backup. The private
+journal records each recovered row and reason using the existing v2 format.
+Earlier v2 readers can restore the files. Use the usual backup preview to
+review a downloaded copy before installing it in a workspace.
+
+Keep the original and recovered files private. To check the result, audit
+the new copy against the same two originals. A later source revision needs
+a fresh evidence review, including when its text has returned to the same
+bytes. The owner decides which later edits to keep.

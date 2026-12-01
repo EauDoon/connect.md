@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { openCaseRecovery } from "@/lib/role-amendment";
+import { openCaseRecovery, type CaseRecovery } from "@/lib/role-amendment";
 import { auditReconciliation, type ReceiptAudit } from "@/lib/role-reconciliation-audit";
 import { Button } from "./ui/button";
+import { RoleRowRecovery } from "./role-row-recovery";
 
 const inputs = {
   result: "Reconciled result file",
@@ -17,10 +18,10 @@ async function readFile(file: File, slot: Slot) {
   catch (cause) { throw new Error(inputs[slot] + " · " + (cause instanceof Error ? cause.message : "Unable to read this file.")); }
 }
 
-export function RoleReconciliationAudit() {
+export function RoleReconciliationAudit({download}: {download: (name: string, data: string, type: string) => void}) {
   const [files, setFiles] = useState<Partial<Record<Slot, File>>>({});
   const [epoch, setEpoch] = useState(0);
-  const [report, setReport] = useState<ReceiptAudit | null>(null);
+  const [report, setReport] = useState<(ReceiptAudit & {result: CaseRecovery; current: CaseRecovery; incoming: CaseRecovery}) | null>(null);
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const request = useRef(0);
@@ -40,7 +41,7 @@ export function RoleReconciliationAudit() {
     try {
       const [out, a, b] = await Promise.all([readFile(result, "result"), readFile(current, "current"), readFile(incoming, "incoming")]);
       const next = await auditReconciliation(out, a, b);
-      if (sequence === request.current) setReport(next);
+      if (sequence === request.current) setReport({...next, result:out, current:a, incoming:b});
     } catch (cause) {
       if (sequence === request.current) setError(cause instanceof Error ? cause.message : "Could not audit the selected files.");
     } finally {
@@ -74,6 +75,7 @@ export function RoleReconciliationAudit() {
         <ol>{report.rows.map(row => <li key={row.number}>Requirement {row.number} · {row.kind} · {row.choice} row · {row.matches ? "matches" : "differs"}</li>)}</ol>
         <p>These checks compare file contents. Authorship, timing and the merits of the decision require separate evidence.</p>
       </section>}
+      {report && <RoleRowRecovery audit={report} result={report.result} current={report.current} incoming={report.incoming} download={download} />}
     </div>
   </details>;
 }
