@@ -18,6 +18,7 @@ export function RoleRetentionReview({context, audit, result, current, incoming, 
   const [draft, setDraft] = useState<Record<number,string>>({});
   const [saved, setSaved] = useState<Reviewed | null>(null);
   const [preview, setPreview] = useState<Reviewed | null>(null);
+  const [adopted, setAdopted] = useState<{ number: number; record: Reviewed } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const sequence = useRef(0);
@@ -25,7 +26,7 @@ export function RoleRetentionReview({context, audit, result, current, incoming, 
   if (!differences.length) return null;
   const choices = differences.filter(r => Object.hasOwn(draft,r.number)).map(r => ({number:r.number,reason:draft[r.number]}));
   const numbers = (list: RetentionChoice[]) => list.map(c => c.number).join(", ") || "None";
-  function resetPreview() { sequence.current++; setPreview(null); setError(""); setBusy(false); }
+  function resetPreview() { sequence.current++; setPreview(null); setAdopted(null); setError(""); setBusy(false); }
   function edit(number: number, value?: string) {
     resetPreview(); setSaved(null);
     setDraft(old => { const next = {...old}; if (value === undefined) delete next[number]; else next[number] = value; return next; });
@@ -58,10 +59,27 @@ export function RoleRetentionReview({context, audit, result, current, incoming, 
         className="mt-1 block w-full text-sm" onChange={e => { const f=e.target.files?.[0]; e.target.value=""; if (f) void inspect(f); }} /></label>
       {preview && <div className="space-y-2 rounded border border-white/20 p-2">
         <p>Matching private record. Retained requirements · {numbers(preview.choices)}.</p>
-        <ul>{preview.choices.map(c => <li key={c.number} className="break-words">Requirement {c.number} · {c.reason}</li>)}</ul>
+        <p>Only in your current review · {numbers(choices.filter(c => !preview.choices.some(incoming => incoming.number === c.number)))}.</p>
+        <ul className="space-y-2">{preview.choices.map(incoming => {
+          const local = draft[incoming.number];
+          return <li key={incoming.number} className="space-y-1 break-words">
+            <p>Requirement {incoming.number} · Incoming reason: {incoming.reason}</p>
+            {local === incoming.reason ? <p>This reason already matches your review.</p> : <>
+              <p>{local === undefined ? "This requirement is unreviewed here." : "Your current reason: " + (local || "(not entered)")}</p>
+              <Button variant="secondary" onClick={() => {
+                edit(incoming.number, incoming.reason);
+                setAdopted({ number: incoming.number, record: preview });
+              }}>Use incoming reason for requirement {incoming.number}</Button>
+            </>}
+          </li>;
+        })}</ul>
         <p>Using this record replaces the choices and reasons in this review.</p>
         <Button onClick={() => {setDraft(Object.fromEntries(preview.choices.map(c => [c.number,c.reason]))); setSaved(preview); resetPreview();}}>Use reviewed retention record</Button>
         <Button variant="ghost" onClick={resetPreview}>Cancel record import</Button>
+      </div>}
+      {adopted && <div className="space-y-2">
+        <p role="status">Used the incoming reason for requirement {adopted.number}. All other choices were kept. Record your choices to save this review.</p>
+        <Button variant="ghost" onClick={() => { setPreview(adopted.record); setAdopted(null); }}>Compare this record again</Button>
       </div>}
       {differences.map(row => <div key={row.number} className="space-y-2 rounded border border-white/15 p-2">
         <label><input type="checkbox" checked={Object.hasOwn(draft,row.number)} onChange={e => edit(row.number,e.target.checked ? "" : undefined)} /> Keep difference for requirement {row.number}</label>

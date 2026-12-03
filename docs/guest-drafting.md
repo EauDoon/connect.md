@@ -377,7 +377,14 @@ Use **Download private retention record** to keep this review across
 sessions. In a fresh workspace, audit the same result and original
 amendments, select the file under **Private retention record to review**,
 inspect the positions and reasons, then choose **Use reviewed retention
-record**. Cancel keeps the current review. To withdraw a choice, uncheck
+record** to replace the entire review. To carry over just one choice,
+compare the current and incoming reasons and choose **Use incoming reason
+for requirement N**. The other rows keep their current choices, including
+any conflicting reason you leave alone. **Compare this record again** lets
+you choose another row from the same checked file. Choose **Record retention
+choices** and download the ordinary private record to save your changes.
+Canceling a preview keeps the review as it was when that preview opened.
+To withdraw a choice, uncheck
 it, record the revised choices, and download the revised file. Clearing all
 choices records all differences as unreviewed. Closing the review or
 changing the audited files clears the in-memory choices.
