@@ -843,7 +843,16 @@ test("retain intentional audited differences across private guest reviews", asyn
   await reader.field("Private retention record to review").setInputFiles(file(bytes));
   await reader.btn("Cancel record import").click();
   await expect(reader.field("Reason to keep requirement 1")).toHaveValue("Do not replace my pending reason.");
+  await reader.field("Keep difference for requirement 2").check();
+  await reader.field("Reason to keep requirement 2").fill("Keep my alternative unless I choose otherwise.");
   await reader.field("Private retention record to review").setInputFiles(file(bytes));
+  await expect(reader.text("Only in your current review · 1.")).toBeVisible();
+  await expect(reader.text("Your current reason: Keep my alternative unless I choose otherwise.")).toBeVisible();
+  await reader.btn("Use incoming reason for requirement 2").click();
+  await expect(reader.field("Reason to keep requirement 2")).toHaveValue("Private owner reason.");
+  await expect(reader.field("Reason to keep requirement 1")).toHaveValue("Do not replace my pending reason.");
+  await reader.btn("Compare this record again").click();
+  await expect(reader.text("This reason already matches your review.")).toBeVisible();
   await reader.btn("Use reviewed retention record").click();
   await expect(reader.text("Retained requirements · 2. Unreviewed differences · 1.")).toBeVisible();
   await expect(reader.text("Selected result differs at requirements 1, 2.")).toBeVisible();
