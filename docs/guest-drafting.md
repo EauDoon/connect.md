@@ -12,6 +12,14 @@ Open **Session recovery** in either editing mode to download the current source 
 
 To reopen it, choose the recovery JSON file, inspect its document type and checkpoint names, then confirm replacement. Parsing and all bounds succeed before any draft state changes. Unsupported versions, duplicate checkpoint names, invalid UTF-8, and oversized sources fail without replacing your work. If the draft changes during review, reopen the file before restoring. Restoration replaces the complete checkpoint set; only line endings normalize to LF in the active source.
 
+## Recover one item from another session
+
+Open a recovery file in either editing mode. Under **Copy one item as a checkpoint**, select its saved draft or one of its named checkpoints. Inspect the source if needed and give the recovered checkpoint a name. Choose **Copy as checkpoint** to add it to this tab. Its document type, line endings and trailing whitespace are preserved in the checkpoint, including unfinished Markdown.
+
+If all five slots are occupied, choose which existing checkpoint to replace and confirm the named replacement. A duplicate name requires a different name or explicit replacement of that same checkpoint. Cancel keeps the current collection. If the current draft or checkpoints change after you open the file, reopen it before copying. Closing the recovery panel releases the file preview.
+
+Copying one item preserves the active draft, its undo source and the other checkpoints. Use **Download session recovery** to save the result in the same format earlier readers can reopen.
+
 ## Undo a replacement
 
 After importing, resetting, changing document kind, or restoring a checkpoint, **Session recovery** offers one previous draft for undo, limited to 128 KiB. Undo replaces subsequent edits after confirmation, restores source and kind only, and detaches any saved-server association. Checkpoints remain unchanged. This previous source disappears on reload or account-boundary reset. Forget it deliberately when no longer needed; a previous source that differs from its reusable starter keeps the reload warning active.

@@ -2,18 +2,31 @@
 
 import React, { useRef, useState } from "react";
 import { useDraft } from "@/components/draft-provider";
+import { RecoverCheckpoint } from "./recover-checkpoint";
 import { Button } from "@/components/ui/button";
 import { downloadMarkdown } from "@/components/publish-panel";
 import { PROFILE_RESUME_MAX_UTF8_BYTES } from "@/lib/markdown";
 import { encodeRecoveryBundle, parseRecoveryBundle, RECOVERY_MAX_BYTES, type RecoveryBundle } from "@/lib/session-recovery";
 
 export function SessionRecovery({ onBeforeAction }: { onBeforeAction?: () => void }) {
-  const { checkpoints, getDraftSnapshot, restoreRecovery, previousDraft, undoReplacement, discardUndo, masked } = useDraft();
+  const { checkpoints, getDraftSnapshot, restoreRecovery, copyCheckpoint, previousDraft, undoReplacement, discardUndo, masked } = useDraft();
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
-  const [pending, setPending] = useState<{ bundle: RecoveryBundle; revision: number; lineage: number; checkpointGeneration: number } | null>(null);
+  const [pending, setPending] = useState<{ fileId: number; bundle: RecoveryBundle; revision: number; lineage: number; checkpointGeneration: number } | null>(null);
   const request = useRef(0);
-  return <details className="border-b border-white/10 px-4 py-4 sm:px-6">
+  function currentReview() {
+    onBeforeAction?.();
+    const current = getDraftSnapshot();
+    if (pending && current && current.revision === pending.revision && current.lineage === pending.lineage && current.checkpointGeneration === pending.checkpointGeneration) return true;
+    const reason = pending && current && current.checkpointGeneration !== pending.checkpointGeneration ? "The checkpoints changed" : "The draft changed";
+    setPending(null); setFailed(true); setMessage(`${reason} after opening this file. Open it again to review the replacement.`);
+    return false;
+  }
+  return <details className="border-b border-white/10 px-4 py-4 sm:px-6" onToggle={event => {
+    if (event.target === event.currentTarget && !event.currentTarget.open) {
+      request.current++; setPending(null); setMessage(""); setFailed(false);
+    }
+  }}>
     <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-white">Session recovery</summary>
     <p className="mt-2 text-xs leading-5 text-mist">Keep a local recovery file with the current draft and named checkpoints, including unfinished or invalid Markdown. It contains document text: store it privately. Nothing is saved automatically or uploaded.</p>
     {previousDraft && <div className="mt-3 text-xs leading-5 text-mist">
@@ -66,9 +79,9 @@ export function SessionRecovery({ onBeforeAction }: { onBeforeAction?: () => voi
           const source = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
           const bundle = parseRecoveryBundle(source);
           if (ticket !== request.current) return;
-          setPending({ bundle, revision: snapshot.revision, lineage: snapshot.lineage, checkpointGeneration: snapshot.checkpointGeneration });
+          setPending({ fileId: ticket, bundle, revision: snapshot.revision, lineage: snapshot.lineage, checkpointGeneration: snapshot.checkpointGeneration });
           setFailed(false);
-          setMessage("Recovery file read locally. Review its contents below before replacing this session.");
+          setMessage("Recovery file read locally. Choose a single checkpoint to copy or review the full session replacement.");
         } catch (error) {
           if (ticket !== request.current) return;
           setFailed(true); setMessage(error instanceof Error ? error.message : "The recovery file could not be read. Your session was kept.");
@@ -78,14 +91,18 @@ export function SessionRecovery({ onBeforeAction }: { onBeforeAction?: () => voi
     {pending && <section aria-label="Recovery file review" className="mt-3 text-sm text-mist">
       <p>{pending.bundle.draft.kind} draft, {new TextEncoder().encode(pending.bundle.draft.markdown).length.toLocaleString()} bytes, {pending.bundle.checkpoints.length} checkpoints.</p>
       <ul className="mt-2">{pending.bundle.checkpoints.map((entry) => <li className="break-words" key={entry.label}>{entry.label} ({entry.kind})</li>)}</ul>
+      <RecoverCheckpoint key={pending.fileId} bundle={pending.bundle} checkpoints={checkpoints} masked={masked} copy={(source, name, replaceId) => {
+        if (!currentReview()) return;
+        const target = checkpoints.find(entry => entry.id === replaceId);
+        if (target && !window.confirm(`Replace checkpoint “${target.label}” with “${name.trim()}”? Its previous checkpoint source will be removed.`)) return;
+        try {
+          copyCheckpoint(source, name, replaceId);
+          setPending(null); setFailed(false); setMessage(`Copied “${name.trim()}” into the session checkpoints. The editor source and its undo were kept.`);
+        } catch (error) { setFailed(true); setMessage(error instanceof Error ? error.message : "The checkpoint could not be copied."); }
+      }} />
       <div className="mt-3 flex flex-wrap gap-3">
         <Button variant="secondary" disabled={masked} onClick={() => {
-          onBeforeAction?.();
-          const current = getDraftSnapshot();
-          if (!current || current.revision !== pending.revision || current.lineage !== pending.lineage || current.checkpointGeneration !== pending.checkpointGeneration) {
-            const reason = current && current.checkpointGeneration !== pending.checkpointGeneration ? "The checkpoints changed" : "The draft changed";
-            setPending(null); setFailed(true); setMessage(`${reason} after opening this file. Open it again to review the replacement.`); return;
-          }
+          if (!currentReview()) return;
           if (!window.confirm("Replace the current draft and all session checkpoints with this recovery file? Download a recovery backup first if you need to keep this session.")) return;
           restoreRecovery(pending.bundle);
           setPending(null); setFailed(false); setMessage("Session restored locally. Review and validate the source before sharing it.");

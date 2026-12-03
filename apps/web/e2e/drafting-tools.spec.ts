@@ -4,6 +4,57 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
+test("recovers one exact checkpoint without replacing the editor, undo or unrelated checkpoints", async ({page}) => {
+  const donor = {format:"connectmd-recovery", version:1, draft:{kind:"resume", markdown:"Archived draft"},
+    checkpoints:[{label:"Selected", kind:"resume", markdown:"## Selected\r\nEnds  \n"}, {label:"Other", kind:"profile", markdown:"Other archived source"}]};
+  const upload = {name:"local.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify(donor))};
+  await page.goto("/md");
+  await page.getByRole("radio",{name:"Plain-text editor",exact:true}).check();
+  const button = (name:string) => page.getByRole("button",{name,exact:true});
+  const field = (name:string) => page.getByLabel(name,{exact:true});
+  const source = field("Canonical Markdown source");
+  await page.getByText("Session checkpoints (0/5)",{exact:true}).click();
+  await source.fill("Existing checkpoint");
+  await field("Checkpoint name").fill("Original");
+  await button("Keep checkpoint").click();
+  await source.fill("Source to keep for undo");
+  page.once("dialog",dialog => dialog.accept());
+  await button("Restore Original").click();
+  await source.fill("Unsaved active work");
+  await page.getByText("Session recovery",{exact:true}).click();
+  await field("Open a recovery file").waitFor();
+  await page.context().setOffline(true);
+  const open = async () => {
+    await field("Open a recovery file").setInputFiles(upload);
+    await field("Source in recovery file").selectOption("0");
+  };
+  await open();
+  await field("Recovered checkpoint name").fill("ORIGINAL");
+  await button("Copy as checkpoint").click();
+  await expect(page.getByRole("alert").filter({hasText:"already has this name"})).toBeVisible();
+  await field("Recovered checkpoint name").fill("Recovered");
+  await button("Copy as checkpoint").click();
+  await expect(source).toHaveValue("Unsaved active work");
+  await expect(button("Restore Original")).toBeVisible();
+  await expect(button("Restore Recovered")).toBeVisible();
+  const downloading = page.waitForEvent("download");
+  await button("Download session recovery").click();
+  const chunks: Buffer[] = [];
+  for await (const part of (await (await downloading).createReadStream())!) chunks.push(Buffer.from(part));
+  expect(JSON.parse(Buffer.concat(chunks).toString("utf8"))).toEqual({
+    format:"connectmd-recovery",version:1,draft:{kind:"profile",markdown:"Unsaved active work"},
+    checkpoints:[{label:"Original",kind:"profile",markdown:"Existing checkpoint"},{...donor.checkpoints[0],label:"Recovered"}],
+  });
+  await open();
+  await source.fill("Newer active work");
+  await button("Copy as checkpoint").click();
+  await expect(page.getByRole("alert").filter({hasText:"draft changed"})).toBeVisible();
+  await expect(button("Restore Recovered")).toBeVisible();
+  page.once("dialog",dialog=>dialog.accept());
+  await button("Undo draft replacement").click();
+  await expect(source).toHaveValue("Source to keep for undo");
+});
+
 test("plain text and code interfaces share the canonical draft", async ({ page }) => {
   await page.goto("/md");
   await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Local maintenance
 
+- Recover one saved draft or named checkpoint from a session backup while keeping the active editor, its undo and the other checkpoints.
+
 - Owners can document private reasons for keeping selected differences after a reconciliation audit, then verify or withdraw those choices in a fresh guest workspace.
 
 - Owners can recover selected complete rows after a private reconciliation audit while preserving other edits and the applicable rollback point in a new local copy.
