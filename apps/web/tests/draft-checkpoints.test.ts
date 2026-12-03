@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { createCheckpoint, renameCheckpoint } from "../lib/draft-checkpoints";
+import { createCheckpoint, insertRecoveredCheckpoint, renameCheckpoint } from "../lib/draft-checkpoints";
 
 describe("session checkpoints", () => {
   const draft = { kind: "profile" as const, markdown: "# An exact draft\n" };
+  it("copies an exact archived source independently of the current checkpoint collection", () => {
+    const original = Array.from({length:5}, (_, i) => ({...draft,id:i+1,label:`Entry ${i}`}));
+    const archived = {kind:"resume" as const,markdown:"\ufeff## Detail\r\nTrailing  \n"};
+    expect(() => insertRecoveredCheckpoint(original, archived, "Extra", 10, null)).toThrow("Five checkpoints");
+    expect(() => insertRecoveredCheckpoint(original, archived, "ENTRY 4", 10, 2)).toThrow("already has this name");
+    expect(() => insertRecoveredCheckpoint(original, archived, "Extra", 10, 42)).toThrow("no longer available");
+    const updated = insertRecoveredCheckpoint(original, archived, "  Entry 1  ", 10, 2);
+    expect(updated).toEqual([original[0],{...archived,id:10,label:"Entry 1"},...original.slice(2)]);
+    expect(original[1]).toEqual({...draft,id:2,label:"Entry 1"});
+    expect(insertRecoveredCheckpoint([], archived, "New", 1, null)).toEqual([{...archived,id:1,label:"New"}]);
+    expect(() => insertRecoveredCheckpoint(original,{...archived,markdown:"😀".repeat(32769)}, "Entry 1", 10, 2)).toThrow("128 KiB");
+  });
+
   it("retains exact bytes and trims the display label", () => {
     expect(createCheckpoint([], draft, " First version ", 1)).toEqual({ ...draft, label: "First version", id: 1 });
   });

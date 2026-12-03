@@ -8,8 +8,8 @@ import { PROFILE_RESUME_MAX_UTF8_BYTES, documentIdentifier, profileStarter, type
 import { type DocumentResponse } from "@/lib/api";
 import { maskOwnedDraftSnapshot, requiresDraftReset, resolvedDraftSubject } from "@/lib/draft-security";
 import { type HumanJourneyStage } from "@/lib/human-journey";
-import { renameCheckpoint as renameCheckpointEntry, createCheckpoint, type DraftCheckpoint } from "@/lib/draft-checkpoints";
-import { type RecoveryBundle } from "@/lib/session-recovery";
+import { renameCheckpoint as renameCheckpointEntry, insertRecoveredCheckpoint, type DraftCheckpoint } from "@/lib/draft-checkpoints";
+import { type RecoveryBundle, type RecoveryDraft } from "@/lib/session-recovery";
 
 type EditorLayout = "split" | "source" | "preview";
 type EditorInterface = "code" | "plain";
@@ -26,6 +26,7 @@ type DraftState = {
   restoreRecovery: (bundle: RecoveryBundle) => void;
   checkpoints: DraftCheckpoint[];
   saveCheckpoint: (label: string) => void;
+  copyCheckpoint: (source: RecoveryDraft, label: string, replaceId: number | null) => void;
   renameCheckpoint: (id: number, label: string) => void;
   restoreCheckpoint: (id: number) => void;
   removeCheckpoint: (id: number) => void;
@@ -274,13 +275,18 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     identifier: documentIdentifier(markdownRef.current, kindRef.current),
     savedDocument: savedDocumentRef.current
   }), []);
-  const saveCheckpoint = useCallback((label: string) => {
+  const copyCheckpoint = useCallback((source: RecoveryDraft, label: string, replaceId: number | null) => {
     if (maskDraftRef.current) throw new Error("The current draft is unavailable.");
-    const checkpoint = createCheckpoint(checkpointsRef.current, { kind: kindRef.current, markdown: markdownRef.current }, label, ++checkpointIdRef.current);
-    checkpointsRef.current = [...checkpointsRef.current, checkpoint];
+    const nextId = checkpointIdRef.current + 1;
+    const updated = insertRecoveredCheckpoint(checkpointsRef.current, source, label, nextId, replaceId);
+    checkpointIdRef.current = nextId;
+    checkpointsRef.current = updated;
     checkpointGenerationRef.current += 1;
-    setCheckpoints(checkpointsRef.current);
+    setCheckpoints(updated);
   }, []);
+  const saveCheckpoint = useCallback((label: string) => {
+    copyCheckpoint({ kind: kindRef.current, markdown: markdownRef.current }, label, null);
+  }, [copyCheckpoint]);
   const renameCheckpoint = useCallback((id: number, label: string) => {
     if (maskDraftRef.current) throw new Error("The current draft is unavailable.");
     const renamed = renameCheckpointEntry(checkpointsRef.current, id, label);
@@ -320,6 +326,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     restoreRecovery,
     checkpoints: maskDraft ? [] : checkpoints,
     saveCheckpoint,
+    copyCheckpoint,
     renameCheckpoint,
     restoreCheckpoint,
     removeCheckpoint,
@@ -342,7 +349,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     recordSavedDocument,
     recordLocalDownload,
     getDraftSnapshot
-  }), [editorLayout, editorInterface, setEditorLayout, setEditorInterface, sourceLineRequest, requestSourceLine, previousDraft, undoReplacement, discardUndo, restoreRecovery, checkpoints, saveCheckpoint, renameCheckpoint, restoreCheckpoint, removeCheckpoint, getDraftSnapshot, guidedReferenceChoices, humanStage, hydrateSavedDocument, kind, lineage, localDownloadReceipt, markdown, maskDraft, recordLocalDownload, recordSavedDocument, replaceDraft, replaceMarkdown, revision, savedDocument, setGuidedReferenceChoices, setHumanStage, setKind, setMarkdown]);
+  }), [editorLayout, editorInterface, setEditorLayout, setEditorInterface, sourceLineRequest, requestSourceLine, previousDraft, undoReplacement, discardUndo, restoreRecovery, checkpoints, saveCheckpoint, copyCheckpoint, renameCheckpoint, restoreCheckpoint, removeCheckpoint, getDraftSnapshot, guidedReferenceChoices, humanStage, hydrateSavedDocument, kind, lineage, localDownloadReceipt, markdown, maskDraft, recordLocalDownload, recordSavedDocument, replaceDraft, replaceMarkdown, revision, savedDocument, setGuidedReferenceChoices, setHumanStage, setKind, setMarkdown]);
 
   return <DraftContext.Provider key={authBoundary} value={value}><RoleCaseSession>{children}</RoleCaseSession></DraftContext.Provider>;
 }
