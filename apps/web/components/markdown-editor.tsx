@@ -29,6 +29,22 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   loading: () => <AsyncBoundaryMessage className="grid h-[540px] place-items-center rounded-2xl border border-white/10 bg-black/25 text-sm text-mist" loading>Loading Markdown editor…</AsyncBoundaryMessage>
 });
 
+function revealSourceSelection(source: HTMLTextAreaElement) {
+  if (source.scrollHeight <= source.clientHeight) return;
+  // Measure the wrapped prefix at the editor's actual width and typography.
+  // Setting the range alone can leave the selection outside the visible rows.
+  const prefix = source.cloneNode(false) as HTMLTextAreaElement;
+  Object.assign(prefix.style, {
+    position: "absolute", visibility: "hidden", overflow: "hidden",
+    boxSizing: "border-box", border: "0", width: `${source.clientWidth}px`, height: "0"
+  });
+  prefix.value = source.value.slice(0, source.selectionStart);
+  source.after(prefix);
+  const target = prefix.scrollHeight - source.clientHeight / 2;
+  prefix.remove();
+  source.scrollTop = Math.max(0, target);
+}
+
 export function MarkdownEditor() {
   const { kind, markdown, replaceMarkdown, setMarkdown, sourceLineRequest, requestSourceLine, getDraftSnapshot, editorLayout, setEditorLayout, editorInterface, setEditorInterface } = useDraft();
   const issues = useMemo(() => validateDraft(markdown, kind), [kind, markdown]);
@@ -79,7 +95,7 @@ export function MarkdownEditor() {
     const lineEnd = markdown.indexOf("\n", selectionOffset);
     source.focus();
     source.setSelectionRange(selectionOffset, selectionEnd ?? (lineEnd < 0 ? markdown.length : lineEnd));
-    source.scrollTop = Math.max(0, (markdown.slice(0, selectionOffset).split("\n").length - 3) * 22);
+    revealSourceSelection(source);
     setSelectionOffset(null);
     setSelectionEnd(null);
   }, [plainEditor, selectionOffset, selectionEnd, markdown]);
