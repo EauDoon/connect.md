@@ -114,7 +114,7 @@ function completePassingPlaywrightReceipt() {
     stats: {
       startTime: "2026-08-15T00:00:00.000Z",
       duration: 1,
-      expected: 44,
+      expected: 45,
       skipped: 0,
       unexpected: 0,
       flaky: 0,
@@ -122,7 +122,7 @@ function completePassingPlaywrightReceipt() {
     errors: [],
     suites: [
       {
-        specs: Array.from({ length: 44 }, () => ({
+        specs: Array.from({ length: 45 }, () => ({
           ok: true,
           tests: [{ expectedStatus: "passed", status: "expected", results: [{ status: "passed", errors: [] }] }],
         })),
@@ -339,7 +339,7 @@ describe("production browser release gate", () => {
     );
   });
 
-  it("accepts only the exact thirty-seven-pass Playwright JSON receipt", () => {
+  it("accepts only the exact 45-pass Playwright JSON receipt", () => {
     const receipt = completePassingPlaywrightReceipt();
     expect(() => validatePlaywrightJsonReceipt(JSON.stringify(receipt))).not.toThrow();
     expect(() =>
@@ -366,6 +366,10 @@ describe("production browser release gate", () => {
         }),
       ),
     ).toThrow();
+    const incomplete = completePassingPlaywrightReceipt();
+    incomplete.suites[0].specs.pop();
+    incomplete.stats.expected -= 1;
+    expect(() => validatePlaywrightJsonReceipt(JSON.stringify(incomplete))).toThrow();
     const redistributed = completePassingPlaywrightReceipt();
     redistributed.suites[0].specs[0].tests.push(
       redistributed.suites[0].specs[1].tests[0],
@@ -383,7 +387,7 @@ describe("production browser release gate", () => {
       signal: null,
       stdout: JSON.stringify(completePassingPlaywrightReceipt()),
     });
-    expect(passing).toContain("expected=44");
+    expect(passing).toContain("expected=45");
     expect(passing).toContain("failed=0");
     expect(passing).toContain("skipped=0");
 
@@ -545,7 +549,7 @@ describe("production browser release gate", () => {
     expect(harness).toContain("layout=");
     expect(harness).toContain('child.once("close"');
     expect(harness).not.toContain("result.stderr");
-    expect(harness).toContain("EXPECTED_PLAYWRIGHT_TESTS = 44");
+    expect(harness).toContain("EXPECTED_PLAYWRIGHT_TESTS = 45");
     expect(harness).toContain("stats.skipped !== 0");
     expect(harness).toContain("stats.unexpected !== 0");
     expect(harness).toContain("stats.flaky !== 0");
