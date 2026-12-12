@@ -5,9 +5,29 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 test("plain text and code interfaces share the canonical draft", async ({ page }) => {
-  await page.goto("/md");
-  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  // Both radio groups work natively before the editor has hydrated.
+  const scripts = "**/_next/static/**/*.js*";
+  let resume!: () => void;
+  const ready = new Promise<void>(resolve => { resume = resolve; });
+  let delayed = false;
+  await page.route(scripts, async route => {
+    delayed = true;
+    await ready;
+    await route.continue();
+  });
+  try {
+    await page.goto("/md", { waitUntil: "commit" });
+    await page.getByRole("radio", { name: "Source only", exact: true }).check();
+    await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+    expect(delayed).toBe(true);
+  } finally {
+    resume();
+  }
   const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
+  await expect(source).toBeVisible();
+  await expect(page.getByLabel("Sanitized Markdown preview")).toBeHidden();
+  await page.unroute(scripts);
+  await page.getByRole("radio", { name: "Split view", exact: true }).check();
   const draft = profileStarter.replaceAll("Your Name", "Casey Example");
   await source.fill(draft);
   await expect(page.getByLabel("Sanitized Markdown preview")).toContainText("Casey Example");
