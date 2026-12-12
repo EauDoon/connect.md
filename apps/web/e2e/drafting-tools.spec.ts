@@ -436,6 +436,38 @@ test("unfinished source downloads preserve invalid work without clearing validat
   await expect(page.getByRole("alert").filter({ hasText: "limited to 128 KiB" })).toBeVisible();
 });
 
+test("moving to another match requires a fresh single replacement review but keeps a review of all matches", async ({ page }) => {
+  await page.goto("/md");
+  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
+  const draft = "First entry: Cat\nSecond entry: Cat\n";
+  await source.fill(draft);
+  await page.getByText("Find and replace source text", { exact: true }).click();
+  await page.getByLabel("Find text", { exact: true }).fill("Cat");
+  await page.getByLabel("Replace with", { exact: true }).fill("Dog");
+  const next = page.getByRole("button", { name: "Next match" });
+  const review = page.getByRole("button", { name: "Review match replacement" });
+  const apply = page.getByRole("button", { name: "Apply reviewed replacement" });
+  await next.click();
+  await review.click();
+  await expect(apply).toBeEnabled();
+  await next.click();
+  await expect(page.getByText("2 of 2 matches", { exact: true })).toBeVisible();
+  await expect(apply).toBeDisabled();
+  await expect(source).toHaveValue(draft);
+  await review.click();
+  await apply.click();
+  await expect(source).toHaveValue("First entry: Cat\nSecond entry: Dog\n");
+  await page.getByText("Session recovery", { exact: true }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Undo draft replacement" }).click();
+  await expect(source).toHaveValue(draft);
+  await page.getByRole("button", { name: "Review all replacements" }).click();
+  await page.getByRole("button", { name: "Previous match" }).click();
+  await apply.click();
+  await expect(source).toHaveValue("First entry: Dog\nSecond entry: Dog\n");
+});
+
 test("search options protect metadata and stale replacement reviews", async ({ page }) => {
   const writes: string[] = [];
   page.on("request", (request) => { if (request.method() !== "GET") writes.push(request.url()); });
