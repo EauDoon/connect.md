@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Case and appeal reviews now recover a matching committed receipt when two requests overlap. Different keys and request bodies still return a conflict. Replay verifies the reviewer and the stored decision.
 
+- Raise the web lock's DOMPurify override under Monaco from 3.4.17 to 3.5.1 to clear the production dependency audit (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j). The browser editor keeps loading Monaco's own bundled sanitizer, so the guest workflow's runtime is unchanged by this update.
+
 - Update the production and test Python locks to Soup Sieve 4.1.1 to clear dependency audit findings. The guest web application and its dependency lock are unchanged by this dependency update.
 
 - Line comparison rejects negative, fractional and non-finite context sizes before constructing hunks; very large valid context sizes are bounded to the input.
