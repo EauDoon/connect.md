@@ -541,4 +541,18 @@ test("outline navigation and reviewed excerpts work on narrow screens", async ({
   await page.screenshot({ path: test.info().outputPath("section-excerpt-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: test.info().outputPath("section-excerpt-desktop.png"), fullPage: true });
+
+  const wrapped = "# Start\n" + "This paragraph wraps across many visual rows. ".repeat(100) + "\n## Tail";
+  await source.fill(wrapped);
+  await page.getByLabel("Filter headings", { exact: true }).fill("");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.getByRole("button", { name: "Edit Tail at line 3" }).click();
+    await expect(source).toBeFocused();
+    expect(await source.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("## Tail");
+    await expect.poll(() => source.evaluate((el: HTMLTextAreaElement) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "Edit Start at line 1" }).click();
+    await expect.poll(() => source.evaluate((el: HTMLTextAreaElement) => el.scrollTop)).toBe(0);
+  }
+  await expect(source).toHaveValue(wrapped);
 });
