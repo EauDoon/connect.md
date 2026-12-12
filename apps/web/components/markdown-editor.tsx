@@ -5,7 +5,7 @@ import { loader } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
 import { Code2, Eye, FileWarning, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AsyncBoundaryMessage } from "@/components/async-boundary-message";
 import { useDraft } from "@/components/draft-provider";
@@ -51,6 +51,17 @@ export function MarkdownEditor() {
   const emptyDraft = isEmptyDraft(markdown);
   const plainEditor = editorInterface === "plain";
   const setPlainEditor = useCallback((plain: boolean) => setEditorInterface(plain ? "plain" : "code"), [setEditorInterface]);
+  const layoutOptions = useRef<HTMLFieldSetElement>(null);
+  const plainOption = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    // Native radios can change before React attaches its event handlers.
+    // Adopt those choices before rendering the interactive editor.
+    const layout = layoutOptions.current?.querySelector<HTMLInputElement>("input:checked")?.value;
+    if (layout === "split" || layout === "source" || layout === "preview") setEditorLayout(layout);
+    if (plainOption.current) setPlainEditor(plainOption.current.checked);
+  }, [setEditorLayout, setPlainEditor]);
+
   const sourceRef = useRef<HTMLTextAreaElement>(null);
   const codeRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const applyingExternalSource = useRef(false);
@@ -126,7 +137,7 @@ export function MarkdownEditor() {
 
       <Card className="mt-8 overflow-hidden">
         <ModeSwitch mode="md" />
-        <fieldset className="flex flex-wrap gap-4 border-b border-white/10 px-5 py-3 text-sm text-mist">
+        <fieldset ref={layoutOptions} className="flex flex-wrap gap-4 border-b border-white/10 px-5 py-3 text-sm text-mist">
           <legend className="px-2 font-semibold text-white">Workspace layout</legend>
           {([ ["split", "Split view"], ["source", "Source only"], ["preview", "Preview and checks"] ] as const).map(([value, label]) => <label key={value} className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="workspace-layout" value={value} checked={editorLayout === value} onChange={() => setEditorLayout(value)} />{label}</label>)}
         </fieldset>
@@ -142,7 +153,7 @@ export function MarkdownEditor() {
             <fieldset className="mb-3 flex flex-wrap gap-4 text-xs text-mist">
               <legend className="mb-2 font-semibold text-white">Editor interface</legend>
               <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="editor-interface" checked={!plainEditor} onChange={() => setPlainEditor(false)} />Code editor</label>
-              <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="editor-interface" checked={plainEditor} onChange={() => setPlainEditor(true)} />Plain-text editor</label>
+              <label className="inline-flex min-h-11 items-center gap-2"><input ref={plainOption} type="radio" name="editor-interface" checked={plainEditor} onChange={() => setPlainEditor(true)} />Plain-text editor</label>
             </fieldset>
             <p id="editor-interface-help" className="mb-3 text-xs leading-5 text-mist">Both interfaces edit the same draft. Spaces and blank lines are kept as you type; line endings use LF. Plain text works with standard browser controls and is available while the code editor loads.</p>
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e12]">
