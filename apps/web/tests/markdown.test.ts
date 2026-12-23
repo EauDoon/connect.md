@@ -599,6 +599,11 @@ describe("draft subject isolation", () => {
 describe("guarded draft replacement", () => {
   it("confirms edited drafts and rejects stale or unmounted import results", () => {
     expect(shouldConfirmDraftReplacement(profileStarter, "profile", null)).toBe(false);
+    // Switching the document type of an untouched starter does not make it the person's work.
+    const switched = switchDocumentKind(profileStarter, "resume");
+    expect(shouldConfirmDraftReplacement(switched, "resume", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(switchDocumentKind(switched, "profile"), "profile", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(switched.replace("Your Name", "Ada"), "resume", null)).toBe(true);
     expect(shouldConfirmDraftReplacement(profileStarter.replace("Your Name", "Ada"), "profile", null)).toBe(true);
     expect(isImportResultCurrent("profile", 3, "profile", 3, true, false)).toBe(true);
     expect(isImportResultCurrent("profile", 3, "resume", 3, true, false)).toBe(false);

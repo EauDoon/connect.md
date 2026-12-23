@@ -71,7 +71,10 @@ export function unwrapAgentReply(source: string): { source: string; unwrapped: b
       break;
     }
   }
-  const ambiguous = close >= 0 && lines.slice(close + 1).some((line) => isMarker(line) !== null);
+  // A three-character fence can also open a code block inside the file. Text
+  // directly under it then belongs to the file, so the reply was cut off.
+  const continues = marker.length === 3 && Boolean(lines[close + 1]?.trim());
+  const ambiguous = close >= 0 && (continues || lines.slice(close + 1).some((line) => isMarker(line) !== null));
   if (nested || close < 0 || ambiguous) {
     throw new Error("The end of the code block is not clear. Paste only the file, from the first --- line to its last line.");
   }
