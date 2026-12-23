@@ -7,6 +7,7 @@ import { EMPTY_DRAFT_ISSUE, frontmatterParseIssue, humanFieldsFromMarkdown, isEm
 import { hasValidationErrors, validateDraft } from "../lib/validation";
 import { apiRequest, createApiKey, fetchPublicResumeMarkdown, ingestMetadataFromResponse, listApiKeys, loadDocument, type DocumentResponse, markdownFromIngestResponse, presentApiKeyError, presentSaveError, revokeApiKey, saveDocument, searchIndexingStateFromHeader } from "../lib/api";
 import { maskOwnedDraftSnapshot, requiresDraftReset, resolvedDraftSubject, shouldMaskOwnedDraft, SIGNED_OUT_DRAFT_SUBJECT } from "../lib/draft-security";
+import { SAMPLE_PROFILE } from "../lib/sample-documents";
 import { isImportResultCurrent, shouldConfirmDraftReplacement } from "../lib/draft-replacement";
 import { MarkdownPreview } from "../components/markdown-preview";
 import { discardedSuccessfulSaveMessage, priorAccountSuccessfulSaveMessage, reconcileSaveResponse, savedDocumentIdentity, uncertainSaveOutcomeMessage, type SaveSnapshot } from "../lib/save-reconciliation";
@@ -599,6 +600,14 @@ describe("draft subject isolation", () => {
 describe("guarded draft replacement", () => {
   it("confirms edited drafts and rejects stale or unmounted import results", () => {
     expect(shouldConfirmDraftReplacement(profileStarter, "profile", null)).toBe(false);
+    // Switching the document type of an untouched starter does not make it the person's work.
+    const switched = switchDocumentKind(profileStarter, "resume");
+    expect(shouldConfirmDraftReplacement(switched, "resume", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(switchDocumentKind(switched, "profile"), "profile", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(SAMPLE_PROFILE, "profile", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(switchDocumentKind(SAMPLE_PROFILE, "resume"), "resume", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(SAMPLE_PROFILE.replaceAll("Farah", "Mei"), "profile", null)).toBe(true);
+    expect(shouldConfirmDraftReplacement(switched.replace("Your Name", "Ada"), "resume", null)).toBe(true);
     expect(shouldConfirmDraftReplacement(profileStarter.replace("Your Name", "Ada"), "profile", null)).toBe(true);
     expect(isImportResultCurrent("profile", 3, "profile", 3, true, false)).toBe(true);
     expect(isImportResultCurrent("profile", 3, "resume", 3, true, false)).toBe(false);
@@ -903,5 +912,27 @@ describe("agent API keys", () => {
       await expect(listApiKeys(async () => token, () => true)).rejects.toMatchObject({ status: 401, code: "unauthorized" });
     }
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("guided repair and dates", () => {
+  it("puts a missing required section back in schema order", () => {
+    const withoutAbout = profileStarter.replace(/## About\n\n[^\n]+\n\n/u, "");
+    expect(withoutAbout).not.toContain("## About");
+    const repaired = patchHumanFields(withoutAbout, "profile", { narrative: "Back again." });
+    expect(repaired.indexOf("## About")).toBeLessThan(repaired.indexOf("## Experience"));
+    expect(validateDraft(repaired, "profile").filter((issue) => issue.level === "error")).toEqual([]);
+
+    const withoutEducation = resumeStarter.replace(/## Education\n\n### [^\n]+\n\n[^\n]+\n\n/u, "");
+    expect(withoutEducation).not.toContain("## Education");
+    const resume = patchHumanFields(withoutEducation, "resume", { education: "### School" });
+    expect(resume.indexOf("## Experience")).toBeLessThan(resume.indexOf("## Education"));
+    expect(resume.indexOf("## Education")).toBeLessThan(resume.indexOf("## Skills"));
+  });
+
+  it("rejects an availability date that does not exist", () => {
+    const from = (date: string) => validateDraft(profileStarter.replace("availability:\n  status: not_disclosed", `availability:\n  status: available_from\n  available_from: '${date}'`), "profile").filter((issue) => issue.level === "error").map((issue) => issue.message);
+    expect(from("2028-02-29")).toEqual([]);
+    for (const date of ["2026-02-30", "2027-02-29", "2026-13-01", "2026-00-10"]) expect(from(date)).toEqual(["availability.available_from must be a real calendar date."]);
   });
 });

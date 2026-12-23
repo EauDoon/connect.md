@@ -33,8 +33,8 @@ export function DocumentOutline({ markdown, onSelect }: { markdown: string; onSe
       setError("Section could not be selected. Choose a current heading.");
     }
   }
-  return <details className="mb-4 rounded-xl border border-white/10 p-3">
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-white">Document outline and length</summary>
+  return <details>
+    <summary className="min-h-11">Document outline and length</summary>
     <p className="mt-3 text-xs leading-5 text-mist">{metrics.bytes.toLocaleString()} UTF-8 bytes of 131,072 allowed. {metrics.limited ? "Reduce the draft size to inspect its structure." : `About ${metrics.words.toLocaleString()} body words, ${metrics.readingMinutes} minute${metrics.readingMinutes === 1 ? "" : "s"} to read at 200 words per minute. Counts are estimates, especially for languages without spaces.`}</p>
     <p className="mt-2 text-xs leading-5 text-mist">Choose a heading to select its source in the plain-text editor. Frontmatter, fenced code, and comments are excluded from the outline.</p>
     {metrics.headings.length === 0 && !metrics.limited && <p className="mt-2 text-xs text-mist">No supported Markdown headings found.</p>}
@@ -84,7 +84,7 @@ export function DocumentOutline({ markdown, onSelect }: { markdown: string; onSe
     </section>}
     {lastPage > 0 && <div className="mt-2 flex flex-wrap items-center gap-2">
       <Button variant="ghost" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>Previous headings</Button>
-      <p role="status" className="text-xs text-mist">Headings {start + 1}–{Math.min(start + pageSize, headings.length)} of {headings.length}</p>
+      <p role="status" className="text-xs text-mist">Headings {start + 1} to {Math.min(start + pageSize, headings.length)} of {headings.length}</p>
       <Button variant="ghost" disabled={visiblePage === lastPage} onClick={() => setPage(visiblePage + 1)}>Next headings</Button>
     </div>}
   </details>;

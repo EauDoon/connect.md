@@ -82,8 +82,11 @@ jobs:
         run: mypy app
       - name: pytest (unit only, skip integration)
         run: pytest -q -m "not integration" tests
+      # One accepted exception, 23 Dec 2026: GHSA-rr9w-vmjp-9cg9 is a crash in
+      # Pillow's ImageMath, which the API does not use, and Pillow 13.0.0 has no
+      # fixed release. Remove the flag when Pillow ships one.
       - name: pip-audit on production lockfile
-        run: python -m pip_audit -r requirements.lock
+        run: python -m pip_audit -r requirements.lock --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Build pinned API image and verify offline native ingestion
         working-directory: .
         timeout-minutes: 15

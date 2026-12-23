@@ -55,7 +55,7 @@ export function LocalMarkdownFileOpen() {
 
       replaceDraft(imported.kind, imported.markdown);
       setStatus("success");
-      setMessage(`Opened ${file.name} locally as a ${imported.kind}. Nothing was uploaded.`);
+      setMessage(`Opened ${file.name} locally as a ${imported.kind}.${imported.unwrapped ? " Text outside the code block was left out." : ""} Nothing was uploaded.`);
     } catch (error) {
       if (selectionRef.current !== selection) return;
       setStatus("error");

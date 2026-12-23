@@ -26,7 +26,7 @@ loader.config({ paths: { vs: "/monaco/vs" } });
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
-  loading: () => <AsyncBoundaryMessage className="grid h-[540px] place-items-center rounded-2xl border border-white/10 bg-black/25 text-sm text-mist" loading>Loading Markdown editor…</AsyncBoundaryMessage>
+  loading: () => <AsyncBoundaryMessage className="grid size-full place-items-center text-sm text-mist" loading>Loading Markdown editor…</AsyncBoundaryMessage>
 });
 
 function revealSourceSelection(source: HTMLTextAreaElement) {
@@ -36,7 +36,7 @@ function revealSourceSelection(source: HTMLTextAreaElement) {
   const prefix = source.cloneNode(false) as HTMLTextAreaElement;
   Object.assign(prefix.style, {
     position: "absolute", visibility: "hidden", overflow: "hidden",
-    boxSizing: "border-box", border: "0", width: `${source.clientWidth}px`, height: "0"
+    boxSizing: "border-box", border: "0", width: `${source.clientWidth}px`, height: "0", minHeight: "0"
   });
   prefix.value = source.value.slice(0, source.selectionStart);
   source.after(prefix);
@@ -124,43 +124,42 @@ export function MarkdownEditor() {
   }
 
   return (
-    <main className="relative mx-auto max-w-7xl overflow-hidden px-5 pb-12 pt-9 lg:px-8 lg:pt-14">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-[radial-gradient(ellipse_at_72%_0%,rgba(215,255,95,.12),transparent_62%)]" />
-      <p className="eyebrow">Markdown mode · direct composition</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+    <main className="relative mx-auto max-w-7xl overflow-x-clip px-2 pb-12 pt-8 sm:px-5 lg:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-3 sm:px-0">
         <div>
-          <h1 className="font-display text-4xl font-semibold tracking-[-.045em] text-white sm:text-5xl">Edit the source. Keep the same document.</h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-mist">This is the exact canonical buffer used in Guided Mode. Edit every byte here, review the sanitized preview, then download the file locally.</p>
+          <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-.03em] text-white sm:text-4xl">Edit the source. Keep the same document.</h1>
+          <p className="mt-2 max-w-2xl text-base leading-7 text-mist">This is the full text of your file. Guided mode edits the same draft.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3"><Link href="/human" className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-mist transition hover:bg-white/[.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acid"><Sparkles className="size-4 text-acid" aria-hidden /> Continue in Guided</Link><Button variant="secondary" onClick={resetToStarter}><RotateCcw className="size-4" aria-hidden /> Reset starter</Button></div>
       </div>
 
-      <Card className="mt-8 overflow-hidden">
+      <Card className="mt-6 overflow-clip">
         <ModeSwitch mode="md" />
-        <fieldset ref={layoutOptions} className="flex flex-wrap gap-4 border-b border-white/10 px-5 py-3 text-sm text-mist">
-          <legend className="px-2 font-semibold text-white">Workspace layout</legend>
-          {([ ["split", "Split view"], ["source", "Source only"], ["preview", "Preview and checks"] ] as const).map(([value, label]) => <label key={value} className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="workspace-layout" value={value} checked={editorLayout === value} onChange={() => setEditorLayout(value)} />{label}</label>)}
+        <fieldset ref={layoutOptions} className="flex flex-wrap gap-x-5 border-b border-white/10 px-4 py-1 text-sm text-mist sm:px-6">
+          <legend className="sr-only">Workspace layout</legend>
+          {([ ["split", "Split view"], ["source", "Source only"], ["preview", "Preview and checks"] ] as const).map(([value, label]) => <label key={value} className="inline-flex min-h-11 items-center gap-2"><input type="radio" className="accent-acid" name="workspace-layout" value={value} checked={editorLayout === value} onChange={() => setEditorLayout(value)} />{label}</label>)}
         </fieldset>
-        <div className={`grid gap-6 p-5 lg:p-6 ${editorLayout === "split" ? "lg:grid-cols-[minmax(0,1.16fr)_minmax(320px,.84fr)]" : "grid-cols-1"}`}>
+        <div className={`grid gap-6 p-4 sm:p-6 ${editorLayout === "split" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
 
-          <section hidden={editorLayout === "preview"} aria-labelledby="editor-title" className="min-w-0">
-            <SourceSearch markdown={markdown} onChange={replaceMarkdown} onSelect={(start, end) => { setPlainEditor(true); setSelectionOffset(start); setSelectionEnd(end); }} />
-            <DocumentOutline markdown={markdown} onSelect={(start, end) => { setPlainEditor(true); setSelectionOffset(start); setSelectionEnd(end); }} />
-            <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <h2 id="editor-title" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-white"><Code2 className="size-4 shrink-0 text-acid" aria-hidden /> Canonical Markdown</h2>
-              <span className="min-w-0 break-words text-xs text-mist">UTF-8 · LF normalized</span>
+          <section hidden={editorLayout === "preview"} aria-labelledby="editor-title" className="min-w-0 lg:self-start lg:[@media(min-height:810px)]:[&:not(:has(details[open]))]:sticky lg:top-20">
+            <div className="tool-row mb-4">
+              <SourceSearch markdown={markdown} onChange={replaceMarkdown} onSelect={(start, end) => { setPlainEditor(true); setSelectionOffset(start); setSelectionEnd(end); }} />
+              <DocumentOutline markdown={markdown} onSelect={(start, end) => { setPlainEditor(true); setSelectionOffset(start); setSelectionEnd(end); }} />
             </div>
-            <fieldset className="mb-3 flex flex-wrap gap-4 text-xs text-mist">
-              <legend className="mb-2 font-semibold text-white">Editor interface</legend>
-              <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="editor-interface" checked={!plainEditor} onChange={() => setPlainEditor(false)} />Code editor</label>
-              <label className="inline-flex min-h-11 items-center gap-2"><input ref={plainOption} type="radio" name="editor-interface" checked={plainEditor} onChange={() => setPlainEditor(true)} />Plain-text editor</label>
-            </fieldset>
-            <p id="editor-interface-help" className="mb-3 text-xs leading-5 text-mist">Both interfaces edit the same draft. Spaces and blank lines are kept as you type; line endings use LF. Plain text works with standard browser controls and is available while the code editor loads.</p>
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e12]">
-              {plainEditor ? <textarea ref={sourceRef} aria-label="Canonical Markdown source" aria-describedby="editor-interface-help" value={markdown} onChange={(event) => setMarkdown(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" className="block h-[540px] w-full resize-y bg-transparent p-4 font-mono text-sm leading-[22px] text-white outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-acid" /> : <MonacoEditor
-                height="540px"
+            <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-x-5">
+              <h2 id="editor-title" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-white"><Code2 className="size-4 shrink-0 text-acid" aria-hidden /> Markdown source</h2>
+              <fieldset className="flex flex-wrap gap-x-5 text-sm text-mist">
+                <legend className="sr-only">Editor interface</legend>
+                <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" className="accent-acid" name="editor-interface" checked={!plainEditor} onChange={() => setPlainEditor(false)} />Code editor</label>
+                <label className="inline-flex min-h-11 items-center gap-2"><input ref={plainOption} type="radio" className="accent-acid" name="editor-interface" checked={plainEditor} onChange={() => setPlainEditor(true)} />Plain-text editor</label>
+              </fieldset>
+            </div>
+            <div className="h-[min(70vh,680px)] min-h-[420px] lg:h-[min(100vh_-_24rem,680px)] xl:h-[min(100vh_-_20rem,680px)] resize-y overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e12]">
+              {plainEditor ? <textarea ref={sourceRef} aria-label="Canonical Markdown source" aria-describedby="editor-interface-help" value={markdown} onChange={(event) => setMarkdown(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" className="block size-full bg-transparent p-4 font-mono text-sm leading-[22px] text-white outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-acid" /> : <MonacoEditor
+                height="100%"
                 language="markdown"
-                theme="vs-dark"
+                theme="connectmd"
+                beforeMount={(monaco) => monaco.editor.defineTheme("connectmd", { base: "vs-dark", inherit: true, rules: [], colors: { "editor.background": "#0c0e12" } })}
                 defaultValue={markdown}
                 onMount={attachCodeEditor}
                 options={{
@@ -178,17 +177,18 @@ export function MarkdownEditor() {
                 }}
               />}
             </div>
-            <div className="mt-4 flex gap-2 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-mist"><FileWarning className="mt-0.5 size-4 shrink-0 text-acid" aria-hidden /> {emptyDraft ? "This buffer is empty, so download is blocked. Paste a complete Markdown file that starts with YAML frontmatter, or use Reset starter." : "The draft lives only in this browser session until you download it. A full reload or closed tab can discard it."}</div>
+            <p id="editor-interface-help" className="mt-3 text-xs leading-5 text-mist">Both editors change the same draft. Spaces and blank lines stay as you type them; line endings use LF. Use the plain-text editor for standard browser controls.</p>
+            <div className="mt-3 flex gap-2 text-xs leading-5 text-mist"><FileWarning className="mt-0.5 size-4 shrink-0 text-acid" aria-hidden /> {emptyDraft ? "This buffer is empty, so download is blocked. Paste a complete Markdown file that starts with YAML frontmatter, or use Reset starter." : "The draft lives only in this browser session until you download it. A full reload or closed tab can discard it."}</div>
           </section>
 
           <aside hidden={editorLayout === "source"} className="space-y-5 min-w-0" aria-label="Markdown status and preview">
             <ValidationPanel issues={issues} />
-            <RoleBriefReview markdown={markdown} onLine={requestSourceLine} />
-            <PublishPanel issues={issues} />
             <section aria-labelledby="preview-title">
-              <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3"><h2 id="preview-title" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-white"><Eye className="size-4 shrink-0 text-acid" aria-hidden /> Live preview</h2><span className="min-w-0 break-words text-xs text-mist">Sanitized</span></div>
-              <div tabIndex={0} aria-label="Sanitized Markdown preview" className="max-h-[420px] overflow-auto rounded-2xl border border-white/10 bg-[#f6f7f3] p-6 text-slate-950"><MarkdownPreview markdown={markdown} className="light-preview" headingOffset={2} /></div>
+              <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3"><h2 id="preview-title" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-white"><Eye className="size-4 shrink-0 text-acid" aria-hidden /> Live preview</h2><span className="min-w-0 break-words text-xs text-mist">HTML and remote images are blocked</span></div>
+              <div tabIndex={0} aria-label="Sanitized Markdown preview" className="h-[min(70vh,680px)] min-h-[420px] overflow-auto rounded-2xl border border-white/10 bg-[#f6f7f3] p-5 text-slate-950 sm:p-8"><MarkdownPreview markdown={markdown} className="light-preview" headingOffset={2} /></div>
             </section>
+            <PublishPanel issues={issues} />
+            <RoleBriefReview markdown={markdown} onLine={requestSourceLine} />
           </aside>
         </div>
       </Card>
