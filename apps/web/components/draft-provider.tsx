@@ -5,7 +5,7 @@ import React, { createContext, type ReactNode, useCallback, useContext, useEffec
 import { RoleCaseSession } from "@/components/role-case-session";
 import { useConnectmdAuth } from "@/components/auth-provider";
 import { PROFILE_RESUME_MAX_UTF8_BYTES, documentIdentifier, profileStarter, type DocumentKind, type HumanFields, normaliseDraftSource, normaliseMarkdown, starterFor, switchDocumentKind } from "@/lib/markdown";
-import { isUntouchedStarter } from "@/lib/draft-replacement";
+import { isUntouchedTemplate } from "@/lib/draft-replacement";
 import { type DocumentResponse } from "@/lib/api";
 import { maskOwnedDraftSnapshot, requiresDraftReset, resolvedDraftSubject } from "@/lib/draft-security";
 import { type HumanJourneyStage } from "@/lib/human-journey";
@@ -157,9 +157,9 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     if (!maskDraftRef.current) setSourceLineRequest(line);
   }, []);
   const rememberReplacement = useCallback(() => {
-    // Replacing an untouched starter loses nothing, so it must not push out a real draft.
+    // Replacing an untouched starter or example loses nothing, so it must not push out a real draft.
     const kept = previousDraftRef.current;
-    if (kept && !isUntouchedStarter(kept.markdown, kept.kind) && isUntouchedStarter(markdownRef.current, kindRef.current)) return;
+    if (kept && !isUntouchedTemplate(kept.markdown, kept.kind) && isUntouchedTemplate(markdownRef.current, kindRef.current)) return;
     const previous = new TextEncoder().encode(markdownRef.current).length <= PROFILE_RESUME_MAX_UTF8_BYTES
       ? { kind: kindRef.current, markdown: markdownRef.current } : null;
     previousDraftRef.current = previous;

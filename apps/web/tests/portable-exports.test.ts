@@ -68,6 +68,12 @@ describe("JSON Resume export", () => {
     expect(JSON.stringify(toJsonResume(starterFor("profile"), "profile").resume)).not.toMatch(/unspecified/iu);
   });
 
+  it("exports a value whose starter id was left unchanged", () => {
+    const edited = starterFor("profile").replace("label: Unspecified location", "label: Singapore").replace("label: Unspecified skill", "label: Python");
+    expect(toJsonResume(edited, "profile").resume).toMatchObject({ basics: { location: { address: "Singapore" } }, skills: [{ name: "Python" }] });
+    expect(toStandaloneHtml(edited, "profile")).toContain("<li>Singapore</li>");
+  });
+
   it("reads explicit date ranges and nothing else", () => {
     expect(parseDateRange("2022 to present")).toEqual({ startDate: "2022" });
     expect(parseDateRange("since March 2021")).toEqual({ startDate: "2021-03" });

@@ -6,7 +6,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 
 import { headingText, rehypeHeadingAnchors } from "@/lib/heading-anchors";
-import { humanFieldsFromMarkdown, markdownBody, scanMarkdownHeadings, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
+import { humanFieldsFromMarkdown, isStarterReference, markdownBody, scanMarkdownHeadings, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
 
 /**
  * Self-contained web page export. The file carries its own styles, runs no
@@ -141,7 +141,7 @@ th,td{padding:.4rem .75rem;border:1px solid var(--rule);text-align:left}
 export function toStandaloneHtml(markdown: string, kind: DocumentKind) {
   const { attributes } = splitFrontmatter(markdown);
   const fields = humanFieldsFromMarkdown(markdown, kind);
-  const location = isRecord(attributes.location) && /^unspecified-/u.test(String(attributes.location.id)) ? "" : fields.location;
+  const location = isStarterReference(attributes.location) ? "" : fields.location;
   const meta = [fields.title && fields.headline ? escapeHtml(fields.title) : "", location ? escapeHtml(location) : "", ...contactLinks(attributes)].filter(Boolean);
   const headline = fields.headline || fields.title;
   return `<!doctype html>

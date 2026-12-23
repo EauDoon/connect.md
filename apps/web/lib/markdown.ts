@@ -291,6 +291,11 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], fallback
   return typeof value === "string" && options.includes(value as T) ? value as T : fallback;
 }
 
+/** True for a starter placeholder. A person who edits only the label has replaced it, whatever the id still says. */
+export function isStarterReference(value: unknown) {
+  return isRecord(value) && stringValue(value.id).startsWith("unspecified-") && stringValue(value.label).startsWith("Unspecified ");
+}
+
 export function humanFieldsFromMarkdown(markdown: string, kind: DocumentKind): HumanFields {
   const { attributes, body } = splitFrontmatter(markdown);
   const fallbackName = scanMarkdownHeadings(body).find((heading) => heading.level === 1)?.text.trim() ?? "";
