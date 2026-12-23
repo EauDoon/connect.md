@@ -9,7 +9,15 @@
  * marked inexact and callers fall back to the changed-region comparison.
  */
 
-export type DiffLine = { type: "context" | "removed" | "added"; text: string; beforeLine?: number; afterLine?: number };
+export type DiffLine = {
+  type: "context" | "removed" | "added";
+  /** The whole line, or a short part of it when `excerpt` is set. */
+  text: string;
+  beforeLine?: number;
+  afterLine?: number;
+  /** True when the line did not fit the display budget and `text` is a part of it. */
+  excerpt?: boolean;
+};
 export type DiffHunk = { beforeStart: number; beforeCount: number; afterStart: number; afterCount: number; lines: DiffLine[] };
 export type LineDiff = {
   identical: boolean;
@@ -31,6 +39,42 @@ export const LINE_DIFF_LIMITS = {
   displayLines: 200,
   displayCharacters: 12_000,
 } as const;
+
+const EXCERPT = { before: 80, after: 160 } as const;
+
+/** Move an index off the middle of a surrogate pair, so no character is split. */
+function characterStart(text: string, index: number) {
+  if (index <= 0 || index >= text.length) return Math.min(Math.max(index, 0), text.length);
+  const unit = text.charCodeAt(index);
+  const previous = text.charCodeAt(index - 1);
+  return unit >= 0xdc00 && unit <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff ? index - 1 : index;
+}
+
+/** A short part of a long line around its first difference from the other side. */
+function excerptOf(text: string, other: string | undefined) {
+  let shared = 0;
+  if (other !== undefined) while (shared < text.length && text[shared] === other[shared]) shared++;
+  const start = characterStart(text, shared - EXCERPT.before);
+  const end = characterStart(text, shared + EXCERPT.after);
+  return (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+}
+
+/** Pair each removed line with the added line at the same place in its run of edits. */
+function replacedLines(operations: Operation[], previous: string[], current: string[]) {
+  const pairs = new Map<number, string>();
+  for (let index = 0; index < operations.length; index++) {
+    const removed: number[] = [];
+    const added: number[] = [];
+    for (; index < operations.length && operations[index].type !== "equal"; index++) {
+      (operations[index].type === "removed" ? removed : added).push(index);
+    }
+    for (let row = 0; row < Math.min(removed.length, added.length); row++) {
+      pairs.set(removed[row], current[operations[added[row]].after]);
+      pairs.set(added[row], previous[operations[removed[row]].before]);
+    }
+  }
+  return pairs;
+}
 
 type Operation = { type: "equal" | "removed" | "added"; before: number; after: number };
 
@@ -137,9 +181,15 @@ export function diffLines(before: string, after: string, { context = 3 }: { cont
   const hunks: DiffHunk[] = [];
   let shownLines = 0;
   let shownCharacters = 0;
-  let truncated = false;
+  let stopped = false;
+  let excerpted = false;
+  // Lines that do not fit are cut to excerpts. The first removed and the first
+  // added line, and the context before them, always get one: a comparison that
+  // hides every change is worse than one that goes slightly over the budget.
+  const pairs = replacedLines(operations, previous, current);
+  const seen: Record<Operation["type"], boolean> = { equal: false, removed: false, added: false };
   for (const [first, last] of groups) {
-    if (truncated) break;
+    if (stopped) break;
     const start = Math.max(0, first - context);
     const end = Math.min(operations.length - 1, last + context);
     const opening = operations[start];
@@ -154,19 +204,27 @@ export function diffLines(before: string, after: string, { context = 3 }: { cont
       const operation = operations[index];
       if (operation.type !== "added") hunk.beforeCount++;
       if (operation.type !== "removed") hunk.afterCount++;
-      if (truncated) continue;
-      const text = operation.type === "added" ? current[operation.after] : previous[operation.before];
-      if (shownLines >= LINE_DIFF_LIMITS.displayLines || shownCharacters + text.length > LINE_DIFF_LIMITS.displayCharacters) {
-        truncated = true;
+      if (stopped) continue;
+      const fullText = operation.type === "added" ? current[operation.after] : previous[operation.before];
+      const fits = (value: string) => shownCharacters + value.length <= LINE_DIFF_LIMITS.displayCharacters;
+      const excerpt = !fits(fullText);
+      const text = excerpt ? excerptOf(fullText, pairs.get(index)) : fullText;
+      const needed = operation.type === "equal" ? !seen.removed && !seen.added : !seen[operation.type];
+      if (shownLines >= LINE_DIFF_LIMITS.displayLines || (!fits(text) && !needed)) {
+        stopped = true;
         continue;
       }
       shownLines++;
       shownCharacters += text.length;
-      hunk.lines.push(operation.type === "equal"
-        ? { type: "context", text, beforeLine: operation.before + 1, afterLine: operation.after + 1 }
-        : operation.type === "removed"
-          ? { type: "removed", text, beforeLine: operation.before + 1 }
-          : { type: "added", text, afterLine: operation.after + 1 });
+      seen[operation.type] = true;
+      excerpted ||= excerpt;
+      hunk.lines.push({
+        type: operation.type === "equal" ? "context" : operation.type,
+        text,
+        ...(operation.type !== "added" && { beforeLine: operation.before + 1 }),
+        ...(operation.type !== "removed" && { afterLine: operation.after + 1 }),
+        ...(excerpt && { excerpt }),
+      });
     }
     if (hunk.lines.length) hunks.push(hunk);
   }
@@ -177,7 +235,7 @@ export function diffLines(before: string, after: string, { context = 3 }: { cont
     totalHunks: groups.length,
     addedLines: operations.filter((operation) => operation.type === "added").length,
     removedLines: operations.filter((operation) => operation.type === "removed").length,
-    truncated,
+    truncated: stopped || excerpted,
   };
 }
 
