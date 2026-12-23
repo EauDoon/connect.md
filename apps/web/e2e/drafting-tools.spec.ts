@@ -5,9 +5,29 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 test("plain text and code interfaces share the canonical draft", async ({ page }) => {
-  await page.goto("/md");
-  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  // Both radio groups work natively before the editor has hydrated.
+  const scripts = "**/_next/static/**/*.js*";
+  let resume!: () => void;
+  const ready = new Promise<void>(resolve => { resume = resolve; });
+  let delayed = false;
+  await page.route(scripts, async route => {
+    delayed = true;
+    await ready;
+    await route.continue();
+  });
+  try {
+    await page.goto("/md", { waitUntil: "commit" });
+    await page.getByRole("radio", { name: "Source only", exact: true }).check();
+    await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+    expect(delayed).toBe(true);
+  } finally {
+    resume();
+  }
   const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
+  await expect(source).toBeVisible();
+  await expect(page.getByLabel("Sanitized Markdown preview")).toBeHidden();
+  await page.unroute(scripts);
+  await page.getByRole("radio", { name: "Split view", exact: true }).check();
   const draft = profileStarter.replaceAll("Your Name", "Casey Example");
   await source.fill(draft);
   await expect(page.getByLabel("Sanitized Markdown preview")).toContainText("Casey Example");
@@ -312,6 +332,13 @@ test("outline selects source and downloaded review fingerprints exact bytes", as
   await page.getByRole("button", { name: /^Edit Recent work at line/ }).click();
   await expect(source).toBeFocused();
   expect(await source.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd))).toBe(setext);
+  await source.fill("# Profile\n" + "## Similar title\n".repeat(64));
+  await page.getByRole("button", { name: "Clear heading filter" }).click();
+  await page.getByLabel("Heading level").selectOption("2");
+  await page.getByRole("button", { name: "Next headings" }).click();
+  await expect(page.getByRole("navigation", { name: "Document outline" }).getByRole("button", { name: /^Edit/ })).toHaveCount(4);
+  await page.getByRole("button", { name: "Edit Similar title at line 65", exact: true }).click();
+  await expect(source).toBeFocused();
   const draft = profileStarter.replaceAll("Your Name", "Avery Example") + "\nContact: person@example.invalid\n";
   await source.fill(draft);
   await page.getByText(/^Sharing review \(/).click();
@@ -429,6 +456,38 @@ test("unfinished source downloads preserve invalid work without clearing validat
   await expect(page.getByRole("alert").filter({ hasText: "limited to 128 KiB" })).toBeVisible();
 });
 
+test("moving to another match requires a fresh single replacement review but keeps a review of all matches", async ({ page }) => {
+  await page.goto("/md");
+  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
+  const draft = "First entry: Cat\nSecond entry: Cat\n";
+  await source.fill(draft);
+  await page.getByText("Find and replace source text", { exact: true }).click();
+  await page.getByLabel("Find text", { exact: true }).fill("Cat");
+  await page.getByLabel("Replace with", { exact: true }).fill("Dog");
+  const next = page.getByRole("button", { name: "Next match" });
+  const review = page.getByRole("button", { name: "Review match replacement" });
+  const apply = page.getByRole("button", { name: "Apply reviewed replacement" });
+  await next.click();
+  await review.click();
+  await expect(apply).toBeEnabled();
+  await next.click();
+  await expect(page.getByText("2 of 2 matches", { exact: true })).toBeVisible();
+  await expect(apply).toBeDisabled();
+  await expect(source).toHaveValue(draft);
+  await review.click();
+  await apply.click();
+  await expect(source).toHaveValue("First entry: Cat\nSecond entry: Dog\n");
+  await page.getByText("Session recovery", { exact: true }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Undo draft replacement" }).click();
+  await expect(source).toHaveValue(draft);
+  await page.getByRole("button", { name: "Review all replacements" }).click();
+  await page.getByRole("button", { name: "Previous match" }).click();
+  await apply.click();
+  await expect(source).toHaveValue("First entry: Dog\nSecond entry: Dog\n");
+});
+
 test("search options protect metadata and stale replacement reviews", async ({ page }) => {
   const writes: string[] = [];
   page.on("request", (request) => { if (request.method() !== "GET") writes.push(request.url()); });
@@ -478,6 +537,15 @@ test("outline navigation and reviewed excerpts work on narrow screens", async ({
   await expect(page.getByRole("navigation", { name: "Document outline" })).not.toContainText("Work");
   await page.getByLabel("Filter headings", { exact: true }).fill("work");
   await page.getByRole("button", { name: "Review excerpt Work at line 6", exact: true }).click();
+  const excerpt = page.getByRole("region", { name: "Section excerpt review" });
+  await excerpt.getByRole("checkbox", { name: "Include child sections" }).uncheck();
+  await expect(excerpt.locator("pre")).toHaveText("## Work\nFacts\n");
+  await source.fill(draft.replace("Facts", "x".repeat(12000) + "😀final line"));
+  await page.getByRole("button", { name: "Review excerpt Work at line 6", exact: true }).click();
+  await excerpt.getByRole("button", { name: "Next excerpt page" }).click();
+  await expect(excerpt.locator("pre")).toContainText("😀final line");
+  await excerpt.getByRole("button", { name: "Previous excerpt page" }).click();
+  await expect(excerpt.locator("pre")).toContainText("## Work");
   await source.fill(draft + "Later\n");
   await expect(page.getByRole("button", { name: "Download section excerpt", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Review excerpt Work at line 6", exact: true }).click();
@@ -493,4 +561,18 @@ test("outline navigation and reviewed excerpts work on narrow screens", async ({
   await page.screenshot({ path: test.info().outputPath("section-excerpt-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: test.info().outputPath("section-excerpt-desktop.png"), fullPage: true });
+
+  const wrapped = "# Start\n" + "This paragraph wraps across many visual rows. ".repeat(100) + "\n## Tail";
+  await source.fill(wrapped);
+  await page.getByLabel("Filter headings", { exact: true }).fill("");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.getByRole("button", { name: "Edit Tail at line 3" }).click();
+    await expect(source).toBeFocused();
+    expect(await source.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("## Tail");
+    await expect.poll(() => source.evaluate((el: HTMLTextAreaElement) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "Edit Start at line 1" }).click();
+    await expect.poll(() => source.evaluate((el: HTMLTextAreaElement) => el.scrollTop)).toBe(0);
+  }
+  await expect(source).toHaveValue(wrapped);
 });

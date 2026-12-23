@@ -7,15 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The home page explains the product before it offers the agent handoff, and shows a real document made by the site's own export code. Both editors use less space above the document, and the Markdown preview sits beside the source.
+
+### Fixed
+
+- Pasting an assistant's reply now opens the file inside its code block. Before, the documented agent workflow ended in "Frontmatter delimiters are missing."
+
+- `availability.available_from` rejects dates that do not exist, such as 2026-02-30.
+
+- Filling in a missing required section in Guided mode puts it back in the required order.
+
+- Lists in the preview and in print show their bullets and numbers.
+
+- The stage controls in Guided mode stay in view on small screens.
+
+- Without `NEXT_PUBLIC_SITE_URL`, links and the copied agent instruction use the live site instead of a domain that does not serve the runbook.
+
+- Update the web lock to clear the production dependency audit that failed on `main` (GHSA-rfgr-cjwv-66j6 in semver, with other development-only updates).
+
+- Raise the API's pypdf from 6.21.4 to 7.4.2 in the production and test Python locks. A crafted PDF could make the older version use a large amount of memory (GHSA-vxwm-8m4v-3m2w).
+
+- The production Python audit accepts one advisory, GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0. It is a crash in ImageMath, which the API does not use, and no fixed release exists. A test limits the exception to this advisory and this Pillow version.
+
 ### Local maintenance
 
-- Appeal review reconciles a matching committed idempotency receipt after an ordinary concurrent state conflict. Different keys and request bodies still conflict; receipt and reviewer checks remain required.
+- Owners can document private reasons for keeping selected differences after a reconciliation audit, then verify or withdraw those choices in a fresh guest workspace.
+
+- Owners can recover selected complete rows after a private reconciliation audit while preserving other edits and the applicable rollback point in a new local copy.
+
+- Guest reviewers can audit a saved reconciliation against both original private amendments and identify requirement rows that differ in a later result.
+
+- Guest reviewers can reconcile two amendment recovery files from the same private closeout, resolve competing requirement rows, and retain the decision in a private receipt.
+
+- Reopening a guest role case now retains its prior closeout. Owners can review and accept an amendment, return to the closed decision, or save both cases in one private recovery file.
+
+- The guest role workspace can verify a received decision against its frozen inputs or a chosen closed case. Owners can download both exact source files for comparison.
+
+- Guest role cases flag citations whose heading attribution changed or repeats. Owners can review current lines and record a replacement or dismissal before closeout.
+
+- The Markdown code editor synchronizes external replacements against the latest draft so a delayed render cannot overwrite a newer keystroke.
+
+- Case and appeal reviews now recover a matching committed receipt when two requests overlap. Different keys and request bodies still return a conflict. Replay verifies the reviewer and the stored decision.
+
+- Raise the web lock's DOMPurify override under Monaco from 3.4.17 to 3.5.1 to clear the production dependency audit (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j). The browser editor keeps loading Monaco's own bundled sanitizer, so the guest workflow's runtime is unchanged by this update.
 
 - Update the production and test Python locks to Soup Sieve 4.1.1 to clear dependency audit findings. The guest web application and its dependency lock are unchanged by this dependency update.
 
 - Line comparison rejects negative, fractional and non-finite context sizes before constructing hunks; very large valid context sizes are bounded to the input.
 
 ### Added
+
+- Download a valid draft as a self-contained web page or as JSON Resume. Both files are made in the browser. The JSON Resume export lists each part that the format cannot hold, and never guesses a date.
+
+- Load a worked example profile or resume in either editing mode.
+
+- Guided mode shows a live preview beside the form on wide screens.
+
+- The site has an icon, a share image, and self-hosted typefaces.
+
+- Local role cases keep a bounded requirement history and checksum their private backups. Restoration previews changes, recognizes earlier v2 files, rejects stale confirmations and can recover the frozen source with one undo.
+
+- Role cases now survive Guided and Markdown Mode navigation in one tab, indicate which changes need a backup, and compare a chosen prior closeout with current evidence.
+
+- Local role case format v2 adds contextual citations, human assessments, gap follow-up, revision reconciliation, closeout, and private backup recovery in Markdown Mode.
 
 - A weekly `Dependency audit` workflow repeats the production npm audit and the production pip-audit against `main`, so advisories published between pushes fail on `main` instead of first appearing on unrelated pull requests.
 - Checkpoint comparisons, the comparison with the last Markdown download, and replacement reviews show a multi-hunk line diff: each separate edit is its own hunk with previous and current line numbers, three lines of context, -/+ markers, and screen-reader labels. Past 1,000 separate line changes the view falls back to the changed-region comparison and says so. The download comparison is computed only while it is open.
@@ -28,6 +84,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sharing review no longer reports a web address whose path contains `/users/` or `/home/` (a public profile link, for example) as a local file path. `file://` links and paths outside a web address are still reported.
+- Sharing review flags every PEM or PGP private key header, including `ENCRYPTED PRIVATE KEY`, `DSA PRIVATE KEY`, and `PGP PRIVATE KEY BLOCK`. Only the unlabelled, RSA, EC, and OpenSSH headers were matched before.
+- A comment opener written inside inline code (`` `<!--` ``) no longer hides every heading after it from validation, Guided Mode, and the title lookup. A valid draft was rejected with "Required headings must appear exactly once". The inline code scan runs in linear time, so a line with a long run of unclosed backticks no longer stalls validation. Backtick runs now pair only when they have the same length, as CommonMark does: a comment opener between runs of different lengths (``` `` <!-- ` ```) is no longer treated as code, and a real span after a longer unclosed run (```` ``` ` <!-- ` ````) is.
+- A custom local filename keeps the base letter of an accented one: "Résumé" downloads as `resume.md`, not `r-sum.md`.
 - The inbox's last-message preview is cut at 120 characters by code point, so an emoji at the cut no longer turns into a replacement character.
 - The replacement review no longer hides replacements: a replace-all with matches far apart showed one region cut at 80 lines, so later replacements could not be reviewed before Apply.
 - Clicking an in-document `#fragment` link in the preview scrolled nowhere and wrote document text into the address bar and history. It now moves focus to the heading and leaves the URL unchanged.

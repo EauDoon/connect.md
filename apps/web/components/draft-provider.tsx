@@ -2,8 +2,10 @@
 
 import React, { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { RoleCaseSession } from "@/components/role-case-session";
 import { useConnectmdAuth } from "@/components/auth-provider";
 import { PROFILE_RESUME_MAX_UTF8_BYTES, documentIdentifier, profileStarter, type DocumentKind, type HumanFields, normaliseDraftSource, normaliseMarkdown, starterFor, switchDocumentKind } from "@/lib/markdown";
+import { isUntouchedTemplate } from "@/lib/draft-replacement";
 import { type DocumentResponse } from "@/lib/api";
 import { maskOwnedDraftSnapshot, requiresDraftReset, resolvedDraftSubject } from "@/lib/draft-security";
 import { type HumanJourneyStage } from "@/lib/human-journey";
@@ -155,6 +157,9 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     if (!maskDraftRef.current) setSourceLineRequest(line);
   }, []);
   const rememberReplacement = useCallback(() => {
+    // Replacing an untouched starter or example loses nothing, so it must not push out a real draft.
+    const kept = previousDraftRef.current;
+    if (kept && !isUntouchedTemplate(kept.markdown, kept.kind) && isUntouchedTemplate(markdownRef.current, kindRef.current)) return;
     const previous = new TextEncoder().encode(markdownRef.current).length <= PROFILE_RESUME_MAX_UTF8_BYTES
       ? { kind: kindRef.current, markdown: markdownRef.current } : null;
     previousDraftRef.current = previous;
@@ -343,7 +348,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     getDraftSnapshot
   }), [editorLayout, editorInterface, setEditorLayout, setEditorInterface, sourceLineRequest, requestSourceLine, previousDraft, undoReplacement, discardUndo, restoreRecovery, checkpoints, saveCheckpoint, renameCheckpoint, restoreCheckpoint, removeCheckpoint, getDraftSnapshot, guidedReferenceChoices, humanStage, hydrateSavedDocument, kind, lineage, localDownloadReceipt, markdown, maskDraft, recordLocalDownload, recordSavedDocument, replaceDraft, replaceMarkdown, revision, savedDocument, setGuidedReferenceChoices, setHumanStage, setKind, setMarkdown]);
 
-  return <DraftContext.Provider key={authBoundary} value={value}>{children}</DraftContext.Provider>;
+  return <DraftContext.Provider key={authBoundary} value={value}><RoleCaseSession>{children}</RoleCaseSession></DraftContext.Provider>;
 }
 
 export function useDraft() {

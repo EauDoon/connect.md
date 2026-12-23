@@ -73,17 +73,12 @@ export function AgentHandoff({ agentReadmeUrl }: { agentReadmeUrl: string }) {
   return (
     <section
       aria-labelledby="agent-handoff-title"
-      className="relative min-w-0 overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#0b0e12]/95 p-4 shadow-[0_32px_100px_rgba(0,0,0,.55)] sm:p-6"
+      className="relative min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-ink p-4 sm:p-6"
     >
-      <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-acid/10 blur-3xl" aria-hidden />
-
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[.22em] text-acid">Start here · give this to your agent</p>
-              <h2 id="agent-handoff-title" className="mt-2 text-xl font-semibold tracking-[-.025em] text-white sm:text-2xl">
-                Choose what you want done.
-              </h2>
-          <p className="mt-1.5 text-xs leading-5 text-mist">Works with ChatGPT, Claude, OpenClaw, and other web-capable agents.</p>
+          <h2 id="agent-handoff-title" className="text-xl font-semibold tracking-[-.02em] text-white">Choose what you want done.</h2>
+          <p className="mt-1.5 text-sm leading-6 text-mist">Works with ChatGPT, Claude, OpenClaw, and other web-capable agents.</p>
         </div>
         <a
           href={agentReadmeUrl}
@@ -110,19 +105,17 @@ export function AgentHandoff({ agentReadmeUrl }: { agentReadmeUrl: string }) {
               }`}
             >
               <Icon className={`size-4 ${active ? "text-acid" : "text-mist"}`} aria-hidden />
-              <span className="mt-2 block text-[11px] font-semibold leading-4 sm:hidden">{preset.shortLabel}</span>
-              <span className="mt-2 hidden text-[11px] font-semibold leading-4 sm:block">{preset.label}</span>
+              <span className="mt-2 block text-xs font-semibold leading-4 sm:hidden">{preset.shortLabel}</span>
+              <span className="mt-2 hidden text-sm font-semibold leading-5 sm:block">{preset.label}</span>
             </button>
           );
         })}
       </div>
 
-      <div id="agent-handoff-instruction" className="relative mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black/35">
+      <div id="agent-handoff-instruction" className="relative mt-3 overflow-hidden rounded-xl border border-white/10 bg-panel">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/10 px-4 py-2.5">
-          <span id="agent-handoff-instruction-label" className="min-w-0 break-anywhere font-mono text-[10px] uppercase tracking-[.18em] text-mist">instruction.md</span>
-          <span className="inline-flex min-w-0 items-center gap-1.5 break-anywhere text-[10px] font-semibold uppercase tracking-[.14em] text-acid">
-            <span className="size-1.5 rounded-full bg-acid" aria-hidden /> Draft first
-          </span>
+          <span id="agent-handoff-instruction-label" className="min-w-0 break-anywhere font-mono text-xs text-mist">instruction.md</span>
+          <span className="min-w-0 break-anywhere text-xs text-mist">Draft only</span>
         </div>
           <p aria-labelledby="agent-handoff-instruction-label" className="max-w-full min-w-0 break-anywhere select-all whitespace-pre-wrap rounded-lg p-4 font-mono text-xs leading-6 text-[#d5d9e1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-acid focus-visible:ring-2 focus-visible:ring-acid/70 sm:p-5 sm:text-[13px]" tabIndex={0}>
           {selected.prompt}
@@ -143,13 +136,12 @@ export function AgentHandoff({ agentReadmeUrl }: { agentReadmeUrl: string }) {
         </p>
       </div>
 
-      <p className="relative mt-4 border-t border-white/10 pt-4 text-xs leading-5 text-mist">
-        Your agent drafts first. This site does not publish or upload the result; you review and download the file locally. A concise site map lives at{" "}
-        <a href="/llms.txt" type="text/plain" className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 align-middle font-mono text-white underline decoration-white/30 underline-offset-4 hover:decoration-acid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acid">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 border-t border-white/10 pt-3 text-xs leading-5 text-mist">
+        <p>Your agent drafts first. This site does not publish or upload the result.</p>
+        <a href="/llms.txt" type="text/plain" className="inline-flex min-h-11 items-center rounded-md font-mono text-white underline decoration-white/30 underline-offset-4 hover:decoration-acid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acid">
           /llms.txt
         </a>
-        .
-      </p>
+      </div>
     </section>
   );
 }

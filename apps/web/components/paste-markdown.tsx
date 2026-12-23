@@ -12,9 +12,9 @@ export function PasteMarkdown({ onBeforeAction }: { onBeforeAction?: () => void 
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
 
-  return <details className="border-b border-white/10 px-4 py-4 sm:px-6">
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-white">Paste a complete Markdown draft</summary>
-    <p className="mt-3 text-xs leading-5 text-mist">Paste a profile or resume from your own editor or agent. Include the YAML frontmatter. This reads no clipboard automatically and sends nothing to a server.</p>
+  return <details>
+    <summary className="min-h-11">Paste a complete Markdown draft</summary>
+    <p className="mt-3 text-xs leading-5 text-mist">Paste a profile or resume from your editor, or the whole reply from your agent. If the file is inside a code block, only that block is opened. Your clipboard is never read automatically, and nothing is sent to a server.</p>
     <form className="mt-3" onSubmit={(event) => {
       event.preventDefault();
       onBeforeAction?.();
@@ -29,7 +29,7 @@ export function PasteMarkdown({ onBeforeAction }: { onBeforeAction?: () => void 
         replaceDraft(imported.kind, imported.markdown);
         setSource("");
         setFailed(false);
-        setMessage(`Opened pasted ${imported.kind} locally. Review validation before downloading.`);
+        setMessage(`Opened pasted ${imported.kind} locally.${imported.unwrapped ? " Text outside the code block was left out." : ""} Review validation before downloading.`);
       } catch (error) { setFailed(true); setMessage(error instanceof Error ? error.message : "The pasted draft could not be opened."); }
     }}>
       <label className="text-xs text-mist">Markdown to import
