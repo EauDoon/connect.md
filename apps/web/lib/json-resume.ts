@@ -3,7 +3,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-import { humanFieldsFromMarkdown, markdownBody, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
+import { humanFieldsFromMarkdown, isStarterReference, markdownBody, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
 
 /**
  * JSON Resume (https://jsonresume.org/schema) export.
@@ -91,10 +91,6 @@ function records(value: unknown) {
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function isStarterReference(value: unknown) {
-  return isRecord(value) && /^unspecified-/u.test(text(value.id));
 }
 
 function excerpt(source: string) {

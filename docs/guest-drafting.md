@@ -21,7 +21,7 @@ The **Download** panel also makes two files from the current draft. Both are cre
 - **Web page** is one HTML file with its own light, dark, and print styles. Its content security policy blocks scripts and network requests. Raw HTML is removed, and remote images are replaced by their description. A private document asks search engines not to index it. Contact channels appear only when `contact.disclosure` is `public`.
 - **JSON Resume** follows the [JSON Resume schema](https://jsonresume.org/schema). Roles, education, skills, languages, location, and disclosed contact channels are mapped. Dates move to `startDate` and `endDate` only when the text is a clear range such as `2022 to present` or `Mar 2022 to Jun 2024`; other text stays in the summary of the role. After the download, the panel lists each section or block that the format cannot hold.
 
-For a PDF, choose **Print preview** and then **Save as PDF** in the browser's print window.
+For a PDF, choose **Print preview**, then **Print document**, then **Save as PDF** in the browser's print window.
 
 ## Recovery files
 

@@ -7,6 +7,7 @@ import { EMPTY_DRAFT_ISSUE, frontmatterParseIssue, humanFieldsFromMarkdown, isEm
 import { hasValidationErrors, validateDraft } from "../lib/validation";
 import { apiRequest, createApiKey, fetchPublicResumeMarkdown, ingestMetadataFromResponse, listApiKeys, loadDocument, type DocumentResponse, markdownFromIngestResponse, presentApiKeyError, presentSaveError, revokeApiKey, saveDocument, searchIndexingStateFromHeader } from "../lib/api";
 import { maskOwnedDraftSnapshot, requiresDraftReset, resolvedDraftSubject, shouldMaskOwnedDraft, SIGNED_OUT_DRAFT_SUBJECT } from "../lib/draft-security";
+import { SAMPLE_PROFILE } from "../lib/sample-documents";
 import { isImportResultCurrent, shouldConfirmDraftReplacement } from "../lib/draft-replacement";
 import { MarkdownPreview } from "../components/markdown-preview";
 import { discardedSuccessfulSaveMessage, priorAccountSuccessfulSaveMessage, reconcileSaveResponse, savedDocumentIdentity, uncertainSaveOutcomeMessage, type SaveSnapshot } from "../lib/save-reconciliation";
@@ -603,6 +604,9 @@ describe("guarded draft replacement", () => {
     const switched = switchDocumentKind(profileStarter, "resume");
     expect(shouldConfirmDraftReplacement(switched, "resume", null)).toBe(false);
     expect(shouldConfirmDraftReplacement(switchDocumentKind(switched, "profile"), "profile", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(SAMPLE_PROFILE, "profile", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(switchDocumentKind(SAMPLE_PROFILE, "resume"), "resume", null)).toBe(false);
+    expect(shouldConfirmDraftReplacement(SAMPLE_PROFILE.replaceAll("Farah", "Mei"), "profile", null)).toBe(true);
     expect(shouldConfirmDraftReplacement(switched.replace("Your Name", "Ada"), "resume", null)).toBe(true);
     expect(shouldConfirmDraftReplacement(profileStarter.replace("Your Name", "Ada"), "profile", null)).toBe(true);
     expect(isImportResultCurrent("profile", 3, "profile", 3, true, false)).toBe(true);
