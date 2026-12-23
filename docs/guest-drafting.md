@@ -6,6 +6,23 @@ Guest documents remain in React memory. No browser storage, account, or upload i
 
 The source editors keep spaces, blank lines, and the presence or absence of a final newline as you type. Local Markdown opening and pasting, downloads, checkpoints, replacement undo, and recovery retain that source; CRLF and CR line endings normalize to LF. Downloaded LF source can be reopened without losing trailing whitespace. The 128 KiB source limit includes trailing whitespace. Guided field edits and document-type conversion deliberately regenerate the affected Markdown; keep a checkpoint before those changes if you need the original formatting.
 
+## Paste an agent's reply
+
+**Paste a complete Markdown draft** accepts the whole reply from an assistant. When the file is inside a code block, the editor opens that block and says that text outside it was left out. A byte order mark or blank lines before the frontmatter are ignored. If the end of the block is not clear, for example because the document holds its own unlabelled code block, nothing opens and the message asks for the file alone. **Open local .md** follows the same rules.
+
+## Start from the example
+
+**Load example** opens a finished profile or resume of a fictional person, in the document type you have selected. It asks before it replaces your own work, and **Session recovery** keeps the replaced draft for one undo.
+
+## Download other formats
+
+The **Download** panel also makes two files from the current draft. Both are created in the browser, need a draft without validation errors, and leave the reload warning on, because the `.md` file is still the source to keep.
+
+- **Web page** is one HTML file with its own light, dark, and print styles. Its content security policy blocks scripts and network requests. Raw HTML is removed, and remote images are replaced by their description. A private document asks search engines not to index it. Contact channels appear only when `contact.disclosure` is `public`.
+- **JSON Resume** follows the [JSON Resume schema](https://jsonresume.org/schema). Roles, education, skills, languages, location, and disclosed contact channels are mapped. Dates move to `startDate` and `endDate` only when the text is a clear range such as `2022 to present` or `Mar 2022 to Jun 2024`; other text stays in the summary. After the download, the panel lists each section or block that the format cannot hold.
+
+For a PDF, choose **Print preview** and then **Save as PDF** in the browser's print window.
+
 ## Recovery files
 
 Open **Session recovery** in either editing mode to download the current source and up to five named checkpoints as a local JSON file. Invalid work in progress can be backed up without passing the Markdown download gate. Each source is limited to 128 KiB. This file contains your document text, so keep it privately. Downloading it does not validate a document, publish it, clear the reload warning, or save anything automatically.
@@ -24,11 +41,11 @@ Use **Download source** beside a checkpoint to keep its exact captured Markdown 
 
 ## Find and replace
 
-Markdown Mode offers literal search with optional case, whole-word, and body-only filters. Previous/Next select exact text in the plain editor. Review one replacement or all replacements, then apply or cancel. A 128 KiB source limit, 256-character query limit, 1,000-match cap, and precomputed output-size bound prevent partial or oversized bulk edits. Applied replacements retain one previous source in Session recovery; keep checkpoints for multiple revisions.
+Markdown mode offers literal search with optional case, whole-word, and body-only filters. Previous/Next select exact text in the plain editor. Review one replacement or all replacements, then apply or cancel. A 128 KiB source limit, 256-character query limit, 1,000-match cap, and precomputed output-size bound prevent partial or oversized bulk edits. Applied replacements retain one previous source in Session recovery; keep checkpoints for multiple revisions.
 
 ## Name an export
 
-The download gate accepts an optional local filename and shows the sanitized `.md` name before downloading. This never changes frontmatter identifiers. Names use portable lowercase ASCII characters, with an 80-character stem and protection against reserved Windows device names. A failed browser download request leaves the source and the prior download receipt intact, with copy/recovery alternatives.
+The Download panel accepts an optional local filename and shows the sanitized `.md` name before downloading. This never changes frontmatter identifiers. Names use portable lowercase ASCII characters, with an 80-character stem and protection against reserved Windows device names. A failed browser download request leaves the source and the prior download receipt intact, with copy/recovery alternatives.
 
 ## Act on review findings
 

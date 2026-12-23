@@ -67,14 +67,12 @@ describe("Human Mode v2 accessibility surface", () => {
     expect(source).toContain("focus-visible:outline");
     expect(source).toContain("GuidedEntriesEditor");
     expect(source).toContain('kind === "experience" ? "role" : "education"');
-    expect(source).toContain("One outcome per line—no Markdown needed");
+    expect(source).toContain("One outcome per line, no Markdown needed");
     expect(source).toContain("Advanced Markdown preserved");
     expect(source).toContain("swapGuidedEntries");
     expect(source).toContain('aria-live="polite"');
     expect(source).toContain("focusAfterChange");
     expect(source).toContain("BufferedTextarea");
-    expect(source).toContain("Journey position");
-    expect(source).not.toContain("Journey progress");
     expect(source).toContain('type="radio"');
     expect(source).toContain('name="human-document-kind"');
     expect(source).toContain("checked={selected}");
@@ -126,7 +124,7 @@ describe("Human Mode v2 accessibility surface", () => {
     const source = humanModeSource();
     expect(source).toContain("pendingStageFocusRef");
     expect(source).toContain("document.getElementById(`human-stage-${activeStage}-title`)");
-    expect(source).toContain('className="mt-5 scroll-mt-24');
+    expect(source).toContain('className="scroll-mt-36');
     expect(source).toContain("heading?.focus({ preventScroll: true });");
     expect(source).toContain("pendingStageFocusRef.current = null;");
     const scrollIndex = source.indexOf("heading?.scrollIntoView");

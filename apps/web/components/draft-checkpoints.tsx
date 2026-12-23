@@ -16,8 +16,8 @@ export function DraftCheckpoints({ onBeforeAction }: { onBeforeAction?: () => vo
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
 
-  return <details className="border-b border-white/10 px-4 py-4 sm:px-6">
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-white">Session checkpoints ({checkpoints.length}/5)</summary>
+  return <details>
+    <summary className="min-h-11">Session checkpoints ({checkpoints.length}/5)</summary>
     <p className="mt-3 text-xs leading-5 text-mist">Keep named versions while trying edits. These copies stay only in memory, disappear on reload, and never replace a downloaded backup.</p>
     <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(event) => {
       event.preventDefault();

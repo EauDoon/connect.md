@@ -14,14 +14,14 @@ vi.mock("server-only", () => ({}));
 vi.stubGlobal("React", React);
 
 describe("standalone agent-first landing", () => {
-  it("puts the agent handoff before the human workflow on narrow screens", () => {
+  it("says what the product is before it offers the agent handoff", () => {
     const handoffCall = '<AgentHandoff agentReadmeUrl={absoluteSiteUrl("/agent-readme.md")} />';
     expect(pageSource).toContain(handoffCall);
     // The page carries exactly one h1 (the hero); the agent handoff is a
     // section heading (h2) so the accessibility tree never skips levels.
-    expect(pageSource).toContain("<h1");
-    expect(pageSource).toContain('className="order-1 min-w-0 lg:order-2"');
-    expect(pageSource).toContain('className="order-2 min-w-0 max-w-xl lg:order-1"');
+    expect(pageSource.match(/<h1/gu)).toHaveLength(1);
+    expect(pageSource.indexOf("<h1")).toBeLessThan(pageSource.indexOf(handoffCall));
+    expect(pageSource).not.toMatch(/className="[^"]*\border-\d/u);
     expect(handoffSource).toContain('<h2 id="agent-handoff-title"');
   });
 
