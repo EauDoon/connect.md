@@ -211,6 +211,15 @@ function validateWorkModes(issues: ValidationIssue[], value: unknown) {
   }
 }
 
+/** Date.UTC rolls 2026-02-30 into March, so compare the date it produced with the one written. */
+function isCalendarDate(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  // Date.UTC reads years 0 to 99 as 1900 to 1999.
+  if (year < 100) date.setUTCFullYear(year);
+  return year > 0 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 function validateAvailability(issues: ValidationIssue[], value: unknown) {
   if (!requireObject(issues, value, "availability")) return;
   validateAllowedKeys(issues, value, "availability", AVAILABILITY_KEYS);
@@ -220,6 +229,8 @@ function validateAvailability(issues: ValidationIssue[], value: unknown) {
   if (value.status === "available_from") {
     if (typeof value.available_from !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value.available_from)) {
       issues.push({ level: "error", message: "availability.available_from is required for available_from status." });
+    } else if (!isCalendarDate(value.available_from)) {
+      issues.push({ level: "error", message: "availability.available_from must be a real calendar date." });
     }
   } else if (Object.hasOwn(value, "available_from")) {
     issues.push({ level: "error", message: "availability.available_from is only allowed when status is available_from." });

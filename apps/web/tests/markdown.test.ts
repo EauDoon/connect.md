@@ -905,3 +905,25 @@ describe("agent API keys", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("guided repair and dates", () => {
+  it("puts a missing required section back in schema order", () => {
+    const withoutAbout = profileStarter.replace(/## About\n\n[^\n]+\n\n/u, "");
+    expect(withoutAbout).not.toContain("## About");
+    const repaired = patchHumanFields(withoutAbout, "profile", { narrative: "Back again." });
+    expect(repaired.indexOf("## About")).toBeLessThan(repaired.indexOf("## Experience"));
+    expect(validateDraft(repaired, "profile").filter((issue) => issue.level === "error")).toEqual([]);
+
+    const withoutEducation = resumeStarter.replace(/## Education\n\n### [^\n]+\n\n[^\n]+\n\n/u, "");
+    expect(withoutEducation).not.toContain("## Education");
+    const resume = patchHumanFields(withoutEducation, "resume", { education: "### School" });
+    expect(resume.indexOf("## Experience")).toBeLessThan(resume.indexOf("## Education"));
+    expect(resume.indexOf("## Education")).toBeLessThan(resume.indexOf("## Skills"));
+  });
+
+  it("rejects an availability date that does not exist", () => {
+    const from = (date: string) => validateDraft(profileStarter.replace("availability:\n  status: not_disclosed", `availability:\n  status: available_from\n  available_from: '${date}'`), "profile").filter((issue) => issue.level === "error").map((issue) => issue.message);
+    expect(from("2028-02-29")).toEqual([]);
+    for (const date of ["2026-02-30", "2027-02-29", "2026-13-01", "2026-00-10"]) expect(from(date)).toEqual(["availability.available_from must be a real calendar date."]);
+  });
+});

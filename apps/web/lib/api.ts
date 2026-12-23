@@ -1,4 +1,5 @@
 import { type DocumentKind } from "@/lib/markdown";
+import { DEFAULT_SITE_ORIGIN } from "@/lib/site-origin";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -118,7 +119,7 @@ function safeProtocolFallback(path: string, fallback: string | undefined): strin
 }
 
 function canonicalSiteOrigin(): string | null {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://connect.md";
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_SITE_ORIGIN;
   try {
     const url = new URL(configured);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;

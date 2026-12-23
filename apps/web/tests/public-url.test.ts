@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentHandoffPresets } from "../components/agent-handoff";
 import { ApiRequestError, PUBLIC_PROTOCOL_PATHS, presentPublicReadError, publicDiscoveryUrl, publicProtocolUrl } from "../lib/api";
 import { absoluteSiteUrl, publicSiteOrigin } from "../lib/public-document";
+import { DEFAULT_SITE_ORIGIN } from "../lib/site-origin";
 
 const originalApiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
@@ -39,7 +40,7 @@ describe("public URL boundaries", () => {
     const readmeUrl = publicDiscoveryUrl("/agent-readme.md", absoluteSiteUrl("/agent-readme.md"));
 
     expect(publicDiscoveryUrl("/agent-readme.md")).toBe("/agent-readme.md");
-    expect(readmeUrl).toBe("https://connect.md/agent-readme.md");
+    expect(readmeUrl).toBe(`${DEFAULT_SITE_ORIGIN}/agent-readme.md`);
     expect(agentHandoffPresets(readmeUrl)[0].prompt).toContain(readmeUrl);
   });
 
@@ -114,7 +115,7 @@ describe("public URL boundaries", () => {
     }
 
     expect(publicProtocolUrl("/agent-readme.md", "/agent-readme.md")).toBe("/agent-readme.md");
-    expect(publicProtocolUrl("/agent-readme.md", absoluteSiteUrl("/agent-readme.md"))).toBe("https://connect.md/agent-readme.md");
+    expect(publicProtocolUrl("/agent-readme.md", absoluteSiteUrl("/agent-readme.md"))).toBe(`${DEFAULT_SITE_ORIGIN}/agent-readme.md`);
   });
 
   it("accepts a canonical fallback for the configured canonical site only", () => {
@@ -134,8 +135,8 @@ describe("public URL boundaries", () => {
 
   it("normalizes blank and whitespace site URLs before URL construction", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "   ");
-    expect(publicSiteOrigin()).toBe("https://connect.md");
-    expect(absoluteSiteUrl("/agent-readme.md")).toBe("https://connect.md/agent-readme.md");
+    expect(publicSiteOrigin()).toBe(DEFAULT_SITE_ORIGIN);
+    expect(absoluteSiteUrl("/agent-readme.md")).toBe(`${DEFAULT_SITE_ORIGIN}/agent-readme.md`);
 
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", " https://preview.connect.test/ ");
     expect(publicSiteOrigin()).toBe("https://preview.connect.test/");

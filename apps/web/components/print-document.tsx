@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Printer } from "lucide-react";
 import { useDraft } from "@/components/draft-provider";
 import { MarkdownPreview } from "@/components/markdown-preview";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,8 @@ export function PrintDocument({ disabled }: { disabled: boolean }) {
   const { markdown } = useDraft();
   const [open, setOpen] = useState(false);
   return <>
-    <Button variant="secondary" className="mt-3" disabled={disabled} onClick={() => setOpen(true)}>Print preview</Button>
+    <Button variant="secondary" className="mt-3 px-4" disabled={disabled} onClick={() => setOpen(true)}><Printer className="size-4" aria-hidden /> Print preview</Button>
+    <p className="mt-2 text-xs leading-5 text-mist">Print, or choose Save as PDF in the print window of your browser.</p>
     {open && <PrintDialog markdown={markdown} onClose={() => setOpen(false)} />}
   </>;
 }

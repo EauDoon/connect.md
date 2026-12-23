@@ -34,8 +34,8 @@ export function SourceSearch({ markdown, onChange, onSelect }: { markdown: strin
       setPreview({ before: markdown, after, settings, target }); setMessage("");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Replacement failed; the draft was kept."); }
   }
-  return <details className="mb-4 border-b border-white/10 pb-3">
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-white">Find and replace source text</summary>
+  return <details>
+    <summary className="min-h-11">Find and replace source text</summary>
     <p className="text-xs leading-5 text-mist">Literal text with optional case and word matching. Whole-source searches include frontmatter. Selecting a match opens the plain-text editor; no regular expressions are used.</p>
     <fieldset className="mt-2 flex flex-wrap gap-3 text-xs text-mist">
       <legend>Match options</legend>

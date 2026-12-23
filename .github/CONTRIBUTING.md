@@ -58,6 +58,8 @@ npm test
 npm run build
 ```
 
+To change web dependencies, use npm 11, for example `npx npm@11 install <package>` or `npx npm@11 audit fix`. npm 10, which ships with Node 22, stops with `Unable to resolve reference $postcss` when it updates the lockfile. `npm ci` works with both.
+
 From `apps/api` (CPython 3.12):
 
 ```bash
