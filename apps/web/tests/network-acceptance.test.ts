@@ -227,7 +227,7 @@ describe.skipIf(DATABASE_URL === "")("network MVP acceptance (two-user journey)"
     await sql`
       INSERT INTO network_agent_grants (account_id, name, token_hash, token_prefix, scopes, expires_at)
       VALUES (${alice.id}, 'legacy-agent', ${tokenDigest(legacyToken)}, ${tokenDisplayPrefix(legacyToken)},
-              ${sql.array(["profile:read"])}, NULL)
+              ${["profile:read"]}, NULL)
     `;
     const resolved = await resolveAgentToken(sql, `Bearer ${legacyToken}`);
     expect(resolved?.accountId).toBe(alice.id);
@@ -270,7 +270,7 @@ describe.skipIf(DATABASE_URL === "")("network MVP acceptance (two-user journey)"
     await sql`
       INSERT INTO network_agent_grants (account_id, name, token_hash, token_prefix, scopes, expires_at)
       VALUES (${owner.id}, 'legacy-introspect', ${tokenDigest(legacyToken)}, ${tokenDisplayPrefix(legacyToken)},
-              ${sql.array(["profile:read"])}, NULL)
+              ${["profile:read"]}, NULL)
     `;
     const legacy = await agentCall(introspectGrant, "agent/grant", legacyToken);
     expect(legacy.status).toBe(200);
