@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Raise the API's pypdf from 6.21.4 to 7.4.2 in the production and test Python locks. A crafted PDF could make the older version use a large amount of memory (GHSA-vxwm-8m4v-3m2w).
 
+- The production Python audit accepts one advisory, GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0. It is a crash in ImageMath, which the API does not use, and no fixed release exists. A test limits the exception to this advisory and this Pillow version.
+
 ### Local maintenance
 
 - Owners can document private reasons for keeping selected differences after a reconciliation audit, then verify or withdraw those choices in a fresh guest workspace.
