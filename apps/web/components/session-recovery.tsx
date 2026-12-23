@@ -13,8 +13,8 @@ export function SessionRecovery({ onBeforeAction }: { onBeforeAction?: () => voi
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState<{ bundle: RecoveryBundle; revision: number; lineage: number; checkpointGeneration: number } | null>(null);
   const request = useRef(0);
-  return <details className="border-b border-white/10 px-4 py-4 sm:px-6">
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-white">Session recovery</summary>
+  return <details>
+    <summary className="min-h-11">Session recovery</summary>
     <p className="mt-2 text-xs leading-5 text-mist">Keep a local recovery file with the current draft and named checkpoints, including unfinished or invalid Markdown. It contains document text: store it privately. Nothing is saved automatically or uploaded.</p>
     {previousDraft && <div className="mt-3 text-xs leading-5 text-mist">
       <p>The source from before the latest replacement is still in memory. Undo restores that source only, not a previous checkpoint collection or server association.</p>

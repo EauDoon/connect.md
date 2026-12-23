@@ -6,11 +6,11 @@ import sitemap from "../app/sitemap";
 describe("standalone Vercel discovery", () => {
   it("publishes the guest pages and discovery, and nothing account-scoped", () => {
     expect(sitemap()).toEqual([
-      { url: "https://connect.md/", changeFrequency: "weekly", priority: 1 },
-      { url: "https://connect.md/human", changeFrequency: "monthly", priority: 0.9 },
-      { url: "https://connect.md/md", changeFrequency: "monthly", priority: 0.8 },
-      { url: "https://connect.md/trust", changeFrequency: "monthly", priority: 0.7 },
-      { url: "https://connect.md/discover", changeFrequency: "hourly", priority: 0.6 },
+      { url: "https://connect-md.vercel.app/", changeFrequency: "weekly", priority: 1 },
+      { url: "https://connect-md.vercel.app/human", changeFrequency: "monthly", priority: 0.9 },
+      { url: "https://connect-md.vercel.app/md", changeFrequency: "monthly", priority: 0.8 },
+      { url: "https://connect-md.vercel.app/trust", changeFrequency: "monthly", priority: 0.7 },
+      { url: "https://connect-md.vercel.app/discover", changeFrequency: "hourly", priority: 0.6 },
     ]);
   });
 
@@ -32,6 +32,6 @@ describe("standalone Vercel discovery", () => {
       "/posts/",
       "/workspace",
     ]));
-    expect(value.sitemap).toBe("https://connect.md/sitemap.xml");
+    expect(value.sitemap).toBe("https://connect-md.vercel.app/sitemap.xml");
   });
 });

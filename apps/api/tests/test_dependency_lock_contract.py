@@ -107,6 +107,20 @@ def test_scheduled_audit_repeats_the_ci_production_lock_audit() -> None:
     assert "pip install pip-audit" not in workflow
 
 
+@pytest.mark.parametrize("filename", ["ci.yml", "audit.yml"])
+def test_production_audit_ignores_only_the_accepted_pillow_advisory(filename: str) -> None:
+    workflow = (ROOT / ".github" / "workflows" / filename).read_text(encoding="utf-8")
+
+    # Accepted 23 Dec 2026: no fixed Pillow release exists, and the API does not
+    # use ImageMath. Empty this list when the Pillow pin moves past 13.0.0.
+    assert re.findall(r"--ignore-vuln[ =](\S+)", workflow) == ["GHSA-rr9w-vmjp-9cg9"]
+    lock = (API_ROOT / "requirements.lock").read_text(encoding="utf-8")
+    assert re.search(r"^pillow==13\.0\.0 ", lock, re.MULTILINE)
+    assert not any(
+        "ImageMath" in path.read_text(encoding="utf-8") for path in (API_ROOT / "app").rglob("*.py")
+    )
+
+
 def test_audit_tool_is_part_of_the_authenticated_test_lock() -> None:
     pyproject = tomllib.loads((API_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     test_dependencies = pyproject["project"]["optional-dependencies"]["test"]

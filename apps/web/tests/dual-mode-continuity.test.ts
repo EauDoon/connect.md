@@ -86,7 +86,7 @@ describe("dual-mode canonical draft continuity", () => {
     expect(markup).toContain("sm:min-w-32");
     expect(markup).toContain("whitespace-nowrap");
     expect(markup).not.toContain("truncate");
-    expect(markup).toContain("Canonical buffer connected");
+    expect(markup).toContain("Both views edit one draft");
     expect(markup).not.toContain('role="tab"');
 
     const source = readFileSync(new URL("../components/mode-switch.tsx", import.meta.url), "utf8");

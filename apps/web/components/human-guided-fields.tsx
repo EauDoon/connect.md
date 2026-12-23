@@ -45,7 +45,7 @@ function GuidedV2Section({
   return (
     <section
       aria-labelledby={id}
-      className="rounded-xl border border-white/10 bg-black/[.12] p-4"
+      className="border-t border-white/10 pt-4"
     >
       <h3 id={id} className="text-sm font-semibold text-white">
         {title}
@@ -84,7 +84,7 @@ export function GuidedEntriesEditor({ kind, value, disabled, onChange }: { kind:
 
   return <fieldset className="sm:col-span-2 rounded-2xl border border-white/10 bg-black/[.12] p-4">
     <legend className="px-1 text-sm font-semibold text-white">{labels.title} {kind === "education" ? <span className="font-normal text-mist">(optional for profiles)</span> : null}</legend>
-    <p className="text-xs leading-5 text-mist">Add and edit plain-language cards. Each change updates the canonical Markdown section; no separate career database is created.</p>
+    <p className="text-xs leading-5 text-mist">One card for each entry. Each change updates your Markdown file.</p>
     <div className="mt-4 space-y-3">
       {entries.map((block, index) => <section key={`${kind}-${index}`} aria-labelledby={`${kind}-card-${index}-title`} className="rounded-xl border border-white/10 bg-black/20 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -98,8 +98,8 @@ export function GuidedEntriesEditor({ kind, value, disabled, onChange }: { kind:
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div><FieldLabel htmlFor={`${kind}-${index}-primary`}>{labels.primary}</FieldLabel><BufferedInput id={`${kind}-${index}-primary`} disabled={disabled} maxLength={160} value={block.value.primary} onCommit={(primary) => update(block, { primary })} placeholder={kind === "experience" ? "Role" : "Institution"} /></div>
           <div><FieldLabel htmlFor={`${kind}-${index}-secondary`}>{labels.secondary}</FieldLabel><BufferedInput id={`${kind}-${index}-secondary`} disabled={disabled} maxLength={160} value={block.value.secondary} onCommit={(secondary) => update(block, { secondary })} placeholder={kind === "experience" ? "Organization" : "Credential or field"} /></div>
-          <div className="sm:col-span-2"><FieldLabel htmlFor={`${kind}-${index}-context`}>{labels.context}</FieldLabel><BufferedInput id={`${kind}-${index}-context`} disabled={disabled} maxLength={240} value={block.value.context} onCommit={(context) => update(block, { context })} placeholder="2022–present · Singapore" /></div>
-          <div className="sm:col-span-2"><FieldLabel htmlFor={`${kind}-${index}-highlights`}>{labels.highlights}</FieldLabel><BufferedTextarea id={`${kind}-${index}-highlights`} disabled={disabled} value={block.value.highlights.join("\n")} onCommit={(nextValue) => update(block, { highlights: nextValue.split(/\r?\n/u) })} placeholder="One outcome per line—no Markdown needed" describedBy={`${kind}-${index}-highlights-help`} /><p id={`${kind}-${index}-highlights-help`} className="mt-1 text-xs text-mist/75">One outcome per line. Bullets are generated in Markdown automatically.</p></div>
+          <div className="sm:col-span-2"><FieldLabel htmlFor={`${kind}-${index}-context`}>{labels.context}</FieldLabel><BufferedInput id={`${kind}-${index}-context`} disabled={disabled} maxLength={240} value={block.value.context} onCommit={(context) => update(block, { context })} placeholder="2022 to present · Singapore" /></div>
+          <div className="sm:col-span-2"><FieldLabel htmlFor={`${kind}-${index}-highlights`}>{labels.highlights}</FieldLabel><BufferedTextarea id={`${kind}-${index}-highlights`} disabled={disabled} value={block.value.highlights.join("\n")} onCommit={(nextValue) => update(block, { highlights: nextValue.split(/\r?\n/u) })} placeholder="One outcome per line, no Markdown needed" describedBy={`${kind}-${index}-highlights-help`} /><p id={`${kind}-${index}-highlights-help`} className="mt-1 text-xs text-mist/75">One outcome per line. Bullets are generated in Markdown automatically.</p></div>
         </div>
       </section>)}
       {entries.length === 0 && <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm leading-6 text-mist">No simple {labels.title.toLowerCase()} cards yet. Add one below; any complex source remains untouched.</p>}
@@ -129,11 +129,11 @@ export function StructuredV2Fields({ fields, guidedReferenceChoices, setGuidedRe
   const { languageProficiency, organizationRelationship } = guidedReferenceChoices;
   useEffect(() => { if (hasOptionalSignals) setOptionalSignalsOpen(true); }, [hasOptionalSignals]);
 
-  return <fieldset className="sm:col-span-2 space-y-4 rounded-2xl border border-acid/20 bg-acid/[.04] p-4">
-    <legend className="px-1 text-sm font-semibold text-white">Structured professional signals <span className="font-normal text-mist">(v2)</span></legend>
-    <p className="text-xs leading-5 text-mist">These are your own labels, stored as deterministic <code>connectmd-user-*</code> references—not an official taxonomy. Existing references remain unchanged while their labels remain unchanged. Work modes are optional: leave them blank when you do not want to make a public work-mode declaration.</p>
+  return <fieldset className="sm:col-span-2 space-y-4 rounded-2xl border border-white/10 bg-black/[.12] p-4">
+    <legend className="px-1 text-sm font-semibold text-white">Professional details</legend>
+    <p className="text-xs leading-5 text-mist">Use your own words. These labels go in the frontmatter, the structured part of the file. Leave an optional field blank if you do not want to state it.</p>
 
-    <GuidedV2Section id="v2-discovery" title="Discovery" description="Describe the core of your work with your own labels. Location and skills remain in the essential-shape fields above.">
+    <GuidedV2Section id="v2-discovery" title="Discovery" description="What you do, where you work, and what you are open to.">
       <div>
         <FieldLabel htmlFor="occupations">Occupations</FieldLabel>
         <BufferedInput id="occupations" value={fields.occupations.join(", ")} onCommit={(nextValue) => patch({ occupations: commaValues(nextValue) })} placeholder="Product manager, Researcher" maxLength={3_200} disabled={disabled} describedBy="occupations-help" />
@@ -153,7 +153,7 @@ export function StructuredV2Fields({ fields, guidedReferenceChoices, setGuidedRe
       </div>
     </GuidedV2Section>
 
-    <details open={optionalSignalsOpen} onToggle={(event) => setOptionalSignalsOpen(event.currentTarget.open)} className="group rounded-xl border border-white/10 bg-black/[.12] p-4">
+    <details open={optionalSignalsOpen} onToggle={(event) => setOptionalSignalsOpen(event.currentTarget.open)} className="group border-t border-white/10 pt-4">
       <summary className="min-h-11 cursor-pointer list-none rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-acid [&::-webkit-details-marker]:hidden">
         <span className="block text-sm font-semibold text-white">More professional signals <span className="font-normal text-mist">(optional)</span></span>
         <span className="mt-1 block text-xs leading-5 text-mist/80">Languages, organizations, availability, representation, and contact stay out of the first pass.</span>

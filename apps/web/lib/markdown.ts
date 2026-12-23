@@ -291,6 +291,11 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], fallback
   return typeof value === "string" && options.includes(value as T) ? value as T : fallback;
 }
 
+/** True for a starter placeholder. A person who edits only the label has replaced it, whatever the id still says. */
+export function isStarterReference(value: unknown) {
+  return isRecord(value) && stringValue(value.id).startsWith("unspecified-") && stringValue(value.label).startsWith("Unspecified ");
+}
+
 export function humanFieldsFromMarkdown(markdown: string, kind: DocumentKind): HumanFields {
   const { attributes, body } = splitFrontmatter(markdown);
   const fallbackName = scanMarkdownHeadings(body).find((heading) => heading.level === 1)?.text.trim() ?? "";
@@ -461,10 +466,24 @@ function sectionBody(body: string, heading: string) {
   return sectionEntries(body).find((entry) => entry.heading === heading)?.content ?? "";
 }
 
-function setSection(body: string, heading: string, value: string) {
-  const existing = sectionEntries(body).find((entry) => entry.heading === heading);
+const REQUIRED_SECTIONS: Record<DocumentKind, readonly string[]> = {
+  profile: ["About", "Experience", "Skills"],
+  resume: ["Summary", "Experience", "Education", "Skills"]
+};
+
+function setSection(body: string, kind: DocumentKind, heading: string, value: string) {
+  const entries = sectionEntries(body);
+  const existing = entries.find((entry) => entry.heading === heading);
   const replacement = `## ${heading}\n\n${value.trim()}\n`;
-  if (!existing) return `${body.trim()}\n\n${replacement}`;
+  if (!existing) {
+    // Put a missing required section back in schema order. Appending it would
+    // trade a missing-heading error for an out-of-order one.
+    const position = REQUIRED_SECTIONS[kind].indexOf(heading);
+    const following = position < 0 ? [] : REQUIRED_SECTIONS[kind].slice(position + 1);
+    const next = entries.find((entry) => following.includes(entry.heading));
+    if (!next) return `${body.trim()}\n\n${replacement}`;
+    return `${body.slice(0, next.start).trimEnd()}\n\n${replacement}\n${body.slice(next.start)}`;
+  }
   const before = body.slice(0, existing.start).trimEnd();
   const after = body.slice(existing.end).trimStart();
   return `${before}\n\n${replacement}${after ? `\n${after}` : ""}`;
@@ -532,10 +551,10 @@ export function patchHumanFields(markdown: string, kind: DocumentKind, patch: Pa
   const title = next.name.trim() || "Your Name";
   const h1 = scanMarkdownHeadings(body).find((heading) => heading.level === 1);
   const withoutTitle = h1 ? `${body.slice(0, h1.start)}# ${title}${body.slice(h1.end)}` : `# ${title}\n\n${body.trim()}`;
-  let nextBody = setSection(withoutTitle, kind === "profile" ? "About" : "Summary", next.narrative);
-  if (patch.skills) nextBody = setSection(nextBody, "Skills", next.skills.map((skill) => `- ${skill.replace(/\s+/gu, " ").trim()}`).join("\n"));
-  if (patch.experience !== undefined) nextBody = setSection(nextBody, "Experience", next.experience);
-  if (patch.education !== undefined) nextBody = setSection(nextBody, "Education", next.education);
+  let nextBody = setSection(withoutTitle, kind, kind === "profile" ? "About" : "Summary", next.narrative);
+  if (patch.skills) nextBody = setSection(nextBody, kind, "Skills", next.skills.map((skill) => `- ${skill.replace(/\s+/gu, " ").trim()}`).join("\n"));
+  if (patch.experience !== undefined) nextBody = setSection(nextBody, kind, "Experience", next.experience);
+  if (patch.education !== undefined) nextBody = setSection(nextBody, kind, "Education", next.education);
   return normaliseMarkdown(`---\n${YAML.stringify(nextAttributes).trim()}\n---\n\n${nextBody.trim()}\n`);
 }
 

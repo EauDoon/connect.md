@@ -15,7 +15,7 @@ Never invent employers, dates, qualifications, skills, locations, achievements, 
 3. Identify missing or conflicting facts before drafting.
 4. Preserve factual meaning and mark uncertainty instead of guessing.
 5. Return one complete UTF-8 Markdown file with LF line endings.
-6. Ask the person to open the local `.md` file or paste the complete document in Guided or Markdown Mode and review the exact content before they download or share it.
+6. Ask the person to open the local `.md` file or paste your complete reply in Guided or Markdown mode and review the exact content before they download or share it.
 7. Keep a named session checkpoint before trying a revision. Compare or restore it deliberately; checkpoints disappear on reload.
 8. Review schema validation and the advisory writing/sharing checks. These patterns neither verify facts nor guarantee secret removal. A review report fingerprints the current bytes and excludes the source text. Download the source separately.
 
@@ -152,4 +152,16 @@ A Profile must contain exactly one H1 matching `name`, plus `## About`, `## Expe
 
 A Resume must contain exactly one H1 matching `name`, plus `## Summary`, `## Experience`, `## Education`, and `## Skills` in that order.
 
-Headings need exactly one space after the `#` markers. Use concise, evidence-backed statements. Return the complete file in one Markdown code block and list unresolved facts separately.
+Headings need exactly one space after the `#` markers. Use concise, evidence-backed statements. Return the complete file in one Markdown code block that opens with four backticks, so a code block inside the document cannot end it early. List unresolved facts outside that block. The editor reads the block and leaves out the text around it.
+
+Write each role in this shape, so the guided form and the JSON Resume export can read it. Use only dates the person gave you:
+
+```text
+### Role · Organization
+
+Context: 2022 to present · City
+
+- One outcome per line.
+```
+
+An education entry has the same shape, with the school first: `### Institution · Credential`.
