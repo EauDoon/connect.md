@@ -30,7 +30,8 @@ export const metadata: Metadata = {
   title: { default: title, template: "%s · connect.md" },
   description,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: "connect.md", title, description },
+  // Title and description are left out here so that each page's own values fill its share card.
+  openGraph: { type: "website", siteName: "connect.md" },
   twitter: { card: "summary_large_image" }
 };
 

@@ -26,7 +26,7 @@ loader.config({ paths: { vs: "/monaco/vs" } });
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
-  loading: () => <AsyncBoundaryMessage className="grid h-[min(70vh,680px)] min-h-[420px] place-items-center rounded-2xl border border-white/10 bg-black/25 text-sm text-mist" loading>Loading Markdown editor…</AsyncBoundaryMessage>
+  loading: () => <AsyncBoundaryMessage className="grid size-full place-items-center text-sm text-mist" loading>Loading Markdown editor…</AsyncBoundaryMessage>
 });
 
 function revealSourceSelection(source: HTMLTextAreaElement) {
@@ -141,7 +141,7 @@ export function MarkdownEditor() {
         </fieldset>
         <div className={`grid gap-6 p-4 sm:p-6 ${editorLayout === "split" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
 
-          <section hidden={editorLayout === "preview"} aria-labelledby="editor-title" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+          <section hidden={editorLayout === "preview"} aria-labelledby="editor-title" className="min-w-0 lg:self-start lg:[@media(min-height:810px)]:[&:not(:has(details[open]))]:sticky lg:top-20">
             <div className="tool-row mb-4">
               <SourceSearch markdown={markdown} onChange={replaceMarkdown} onSelect={(start, end) => { setPlainEditor(true); setSelectionOffset(start); setSelectionEnd(end); }} />
               <DocumentOutline markdown={markdown} onSelect={(start, end) => { setPlainEditor(true); setSelectionOffset(start); setSelectionEnd(end); }} />
@@ -154,9 +154,9 @@ export function MarkdownEditor() {
                 <label className="inline-flex min-h-11 items-center gap-2"><input ref={plainOption} type="radio" className="accent-acid" name="editor-interface" checked={plainEditor} onChange={() => setPlainEditor(true)} />Plain-text editor</label>
               </fieldset>
             </div>
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e12]">
-              {plainEditor ? <textarea ref={sourceRef} aria-label="Canonical Markdown source" aria-describedby="editor-interface-help" value={markdown} onChange={(event) => setMarkdown(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" className="block h-[min(70vh,680px)] min-h-[420px] w-full resize-y bg-transparent p-4 font-mono text-sm leading-[22px] text-white outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-acid" /> : <MonacoEditor
-                height="max(420px, min(70vh, 680px))"
+            <div className="h-[min(70vh,680px)] min-h-[420px] lg:h-[min(100vh_-_24rem,680px)] xl:h-[min(100vh_-_20rem,680px)] resize-y overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e12]">
+              {plainEditor ? <textarea ref={sourceRef} aria-label="Canonical Markdown source" aria-describedby="editor-interface-help" value={markdown} onChange={(event) => setMarkdown(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" className="block size-full bg-transparent p-4 font-mono text-sm leading-[22px] text-white outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-acid" /> : <MonacoEditor
+                height="100%"
                 language="markdown"
                 theme="connectmd"
                 beforeMount={(monaco) => monaco.editor.defineTheme("connectmd", { base: "vs-dark", inherit: true, rules: [], colors: { "editor.background": "#0c0e12" } })}
