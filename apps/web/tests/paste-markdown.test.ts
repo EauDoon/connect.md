@@ -42,6 +42,8 @@ describe("pasted agent replies", () => {
     const bareInnerFence = profileStarter.replace("## Skills", "```\nplain\n```\n\n## Skills");
     expect(() => parseLocalMarkdownDraft(fenced(bareInnerFence))).toThrow("Paste only the file");
     expect(() => parseLocalMarkdownDraft(`\`\`\`markdown\n${profileStarter}`)).toThrow("Paste only the file");
+    // The reply stopped inside a plain code block, so its opening fence is not the end of the file.
+    expect(() => parseLocalMarkdownDraft(`\`\`\`markdown\n${profileStarter}\n## Notes\n\n\`\`\`\nmake deploy`)).toThrow("Paste only the file");
   });
 
   it("still reports ordinary text as a document without frontmatter", () => {

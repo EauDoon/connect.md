@@ -100,6 +100,20 @@ describe("JSON Resume export", () => {
     expect(resume.work[0]).toEqual({ position: "Lead", name: "Works (https://works.example)", highlights: ["Moved 40 (https://x.example/a) depots to https://log.example.", "See notes (https://n.example/1)."] });
   });
 
+  it("keeps a free-text location out of the city field", () => {
+    const place = (location: string) => toJsonResume(SAMPLE_PROFILE.replace(/location:\n(?: .*\n)+/u, `location:\n  scheme: connectmd-user-location\n  id: connectmd-user-place\n${location}`), "profile");
+    expect(place("  label: Remote (EU)\n").resume.basics.location).toEqual({ address: "Remote (EU)" });
+    const split = place("  label: Head office\n  city: Ipoh\n  timezone: Asia/Kuala_Lumpur\n");
+    expect(split.resume.basics.location).toEqual({ city: "Ipoh" });
+    expect(split.notes.join("\n")).toMatch(/Head office[\s\S]*Asia\/Kuala_Lumpur/u);
+  });
+
+  it("reports education details, because the format has no field for them", () => {
+    const { resume, notes } = toJsonResume(SAMPLE_RESUME.replace("Context: 2016 to 2019", "Context: 2016 to 2019 · Ipoh\n\n- First class"), "resume");
+    expect(resume.education).toEqual([{ institution: "Ngee Heng Polytechnic", studyType: "Diploma in Logistics Engineering", startDate: "2016", endDate: "2019" }]);
+    expect(notes.join("\n")).toMatch(/Education: "Ngee Heng Polytechnic: Ipoh"[\s\S]*First class/u);
+  });
+
   it("lists every part of the document that it leaves out", () => {
     const notes = (markdown: string, kind: "profile" | "resume" = "profile") => toJsonResume(markdown, kind).notes.join("\n");
     const clean = notes(SAMPLE_PROFILE);

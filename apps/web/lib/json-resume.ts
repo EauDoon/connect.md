@@ -36,7 +36,7 @@ export type JsonResume = {
     phone?: string;
     url?: string;
     summary?: string;
-    location?: { city?: string; region?: string; countryCode?: string };
+    location?: { address?: string; city?: string; region?: string; countryCode?: string };
     profiles?: Array<{ network: string; url: string }>;
   };
   work: JsonResumeEntry[];
@@ -117,11 +117,13 @@ function readerFor(body: string, nodes: RootContent[]): Reader {
   const plain = (node: Nodes): string => {
     if (node.type === "break") return "\n";
     if (node.type === "text" || node.type === "inlineCode") return node.value;
-    if (node.type === "image" || node.type === "imageReference") return node.alt ?? "";
-    if (!("children" in node)) return "";
-    const label = node.children.map(plain).join("");
-    const url = node.type === "link" ? node.url : node.type === "linkReference" ? definitions.get(node.identifier) ?? "" : "";
-    return /^https?:\/\//iu.test(url) && label !== url && !url.endsWith(`://${label}`) ? `${label} (${url})` : label;
+    const image = node.type === "image" || node.type === "imageReference";
+    if (!image && !("children" in node)) return "";
+    const label = image ? node.alt ?? "" : node.children.map(plain).join("");
+    const address = node.type === "link" || node.type === "image" ? node.url : node.type === "linkReference" || node.type === "imageReference" ? definitions.get(node.identifier) ?? "" : "";
+    const url = address.replace(/^mailto:/iu, "");
+    if (!/^(?:https?:\/\/|mailto:)/iu.test(address) || label === url || url.endsWith(`://${label}`)) return label;
+    return label ? `${label} (${url})` : url;
   };
   return {
     text: (node) => plain(node).replace(/\s+/gu, " ").trim(),
@@ -166,7 +168,10 @@ function entryFrom(kind: EntryKind, heading: string, nodes: RootContent[], reade
     } else if (node.type === "list") highlights.push(...listItems(node, reader, omit));
     else omit(reader.source(node));
   });
-  const summary = [context.join(" · "), ...paragraphs, ...(work ? [] : highlights)].filter(Boolean).join("\n\n");
+  const details = [context.join(" · "), ...paragraphs].filter(Boolean);
+  // An education entry has dates but no free text field in this format.
+  if (!work) [...details, ...highlights].forEach((detail) => omit(`${primary}: ${detail}`));
+  const summary = work ? details.join("\n\n") : "";
   return {
     ...(work ? { ...(secondary && { name: secondary }), position: primary } : { institution: primary, ...(secondary && { studyType: secondary }) }),
     ...(dates ?? {}),
@@ -262,16 +267,21 @@ export function toJsonResume(markdown: string, kind: DocumentKind): JsonResumeEx
   }
 
   const location = isRecord(attributes.location) ? attributes.location : { label: fields.location };
-  const city = text(location.city) || text(location.label);
+  const city = text(location.city);
+  const locationLabel = text(location.label);
+  const placed = !isStarterReference(location) && Boolean(city || locationLabel);
+  // A label is free text, so it is a city only when the document says so.
+  if (placed && city && locationLabel && !locationLabel.includes(city)) omitFrom("Location")(locationLabel);
+  if (placed && text(location.timezone)) omitFrom("Location")(text(location.timezone));
   const summary = narrative.filter(Boolean).join("\n\n");
   const basics: JsonResume["basics"] = {
     name: fields.name,
     label: fields.title || fields.headline,
     ...contactBasics(attributes, notes),
     ...(summary && { summary }),
-    ...(!isStarterReference(location) && city && {
+    ...(placed && {
       location: {
-        city,
+        ...(city ? { city } : { address: locationLabel }),
         ...(text(location.region) && { region: text(location.region) }),
         ...(text(location.country_code) && { countryCode: text(location.country_code) })
       }

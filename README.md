@@ -6,7 +6,7 @@
 [![release](https://img.shields.io/github/v/release/EauDoon/connect.md?sort=semver)](https://github.com/EauDoon/connect.md/releases)
 [![license](https://img.shields.io/github/license/EauDoon/connect.md)](https://github.com/EauDoon/connect.md/blob/main/LICENSE)
 
-Write a professional profile or resume in your browser and keep it as one Markdown file. When someone asks for another format, download the same draft as a web page or JSON Resume, or print it to PDF.
+Write a professional profile or resume in your browser and keep it as one Markdown file, which is plain text with simple formatting marks. When someone asks for another format, download the same draft as a web page or JSON Resume, or print it to PDF.
 
 **[Open connect.md](https://connect-md.vercel.app)**. There is no account, and your draft is never uploaded.
 
@@ -18,19 +18,20 @@ Write a professional profile or resume in your browser and keep it as one Markdo
 
 ```text
 Read https://connect-md.vercel.app/agent-readme.md and help me draft a
-connect.md profile or resume. Ask me for my CV or work history first. Use
-only facts I give you, and list anything you are not sure about. Show me the
-complete Markdown file. Do not upload, publish, or contact anyone.
+connect.md profile or resume. Ask whether I want a profile or a resume,
+then ask for my CV or work history. Use only facts I give you, and list anything
+you are not sure about. Show me the complete Markdown file. Do not upload,
+publish, or contact anyone.
 ```
 
-Copy the whole reply. In the [editor](https://connect-md.vercel.app/md), choose **Paste a complete Markdown draft**. The editor finds the file inside the reply and checks it.
+Copy the whole reply. In the [editor](https://connect-md.vercel.app/md), choose **Paste a complete Markdown draft**, paste the reply, and press **Open pasted Markdown**. The editor finds the file inside the reply and checks it. If it cannot tell where the file ends, it asks you to paste only the file.
 
 **By hand.** Open [Guided mode](https://connect-md.vercel.app/human) and fill in the form, or [Markdown mode](https://connect-md.vercel.app/md) and edit the text. **Load example** opens a finished document that you can change.
 
 ![Guided mode: a form on the left updates the finished document on the right](.github/assets/guided-mode.png)
 
 > [!IMPORTANT]
-> Download the `.md` file before you reload or close the tab. Drafts and checkpoints live only in that tab.
+> Download the `.md` file before you reload or close the tab. Drafts and the checkpoints you save live only in that tab.
 
 ## What you can download
 
@@ -38,15 +39,15 @@ Copy the whole reply. In the [editor](https://connect-md.vercel.app/md), choose 
 | --- | --- |
 | Markdown | The file you edit and keep. Open it again at any time. |
 | Web page | One HTML file with its own styles. It runs no script and loads nothing from the network. |
-| JSON Resume | Tools and themes that read [JSON Resume](https://jsonresume.org). The page lists each part that the format cannot hold. |
-| PDF | Choose **Print preview**, then **Save as PDF** in your browser. |
+| JSON Resume | Tools and themes that read [JSON Resume](https://jsonresume.org). After the download, the editor lists the parts that the format cannot hold. |
+| PDF | Choose **Print preview**, then **Print document**, then **Save as PDF** in the print window. |
 
 ## Checks before you send it
 
-- **Validation** blocks a broken file and links to the line that needs a fix.
+- **Validation** blocks a broken file and links to the line that needs a fix when there is one.
 - **Sharing review** lists email addresses, local paths, possible secrets, and unsafe links.
-- **Writing review** lists leftover placeholders, broken links, and long paragraphs.
-- **Role brief** shows which requirements your draft mentions, and where.
+- **Writing review** lists common placeholders, links with an unusable address, and long paragraphs. It does not open any link.
+- **Compare a role brief with this draft**, in Markdown mode, shows which requirements your draft mentions, and where.
 
 The reviews are pattern checks. They do not verify facts, and they do not prove that a file is safe to share. The [guest drafting guide](docs/guest-drafting.md) covers checkpoints, recovery files, and role cases.
 
