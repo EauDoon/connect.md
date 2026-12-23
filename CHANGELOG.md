@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Update the web lock to clear the production dependency audit that failed on `main` (GHSA-rfgr-cjwv-66j6 in semver, with other development-only updates).
 
+- Raise the API's pypdf from 6.21.4 to 7.4.2 in the production and test Python locks. A crafted PDF could make the older version use a large amount of memory (GHSA-vxwm-8m4v-3m2w).
+
 ### Local maintenance
 
 - Owners can document private reasons for keeping selected differences after a reconciliation audit, then verify or withdraw those choices in a fresh guest workspace.
