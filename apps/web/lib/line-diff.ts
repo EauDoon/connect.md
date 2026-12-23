@@ -9,7 +9,7 @@
  * marked inexact and callers fall back to the changed-region comparison.
  */
 
-export type DiffLine = { type: "context" | "removed" | "added"; text: string; beforeLine?: number; afterLine?: number };
+export type DiffLine = { excerpt?: boolean; type: "context" | "removed" | "added"; text: string; beforeLine?: number; afterLine?: number };
 export type DiffHunk = { beforeStart: number; beforeCount: number; afterStart: number; afterCount: number; lines: DiffLine[] };
 export type LineDiff = {
   identical: boolean;
@@ -169,6 +169,23 @@ export function diffLines(before: string, after: string, { context = 3 }: { cont
           : { type: "added", text, afterLine: operation.after + 1 });
     }
     if (hunk.lines.length) hunks.push(hunk);
+  }
+  // A single long paragraph can exhaust the display budget before the
+  // first row. Keep a short excerpt of each side around the first edit.
+  if (truncated && !hunks.length && previous.length === 1 && current.length === 1) {
+    const left = Array.from(before);
+    const right = Array.from(after);
+    let shared = 0;
+    while (shared < left.length && left[shared] === right[shared]) shared++;
+    const excerpt = (line: string[]) => {
+      const start = Math.max(0, shared - 80);
+      const end = shared + 160;
+      return (start ? "…" : "") + line.slice(start, end).join("") + (end < line.length ? "…" : "");
+    };
+    hunks.push({ beforeStart: 1, afterStart: 1, beforeCount: 1, afterCount: 1, lines: [
+      { type: "removed", beforeLine: 1, text: excerpt(left), excerpt: true },
+      { type: "added", afterLine: 1, text: excerpt(right), excerpt: true },
+    ] });
   }
   return {
     identical: false,

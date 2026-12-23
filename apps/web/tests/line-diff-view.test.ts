@@ -62,6 +62,17 @@ describe("multi-hunk comparison view", () => {
     expect(markup).toContain("Display limited to 80 lines");
   });
 
+  it("shows paired excerpts when a changed paragraph exceeds the entire display budget", () => {
+    const prefix = "🌿".repeat(7000);
+    const tail = "word ".repeat(8000);
+    const markup = view(prefix + "BEFORE" + tail, prefix + "AFTER" + tail);
+    expect(markup).toContain("BEFORE");
+    expect(markup).toContain("AFTER");
+    expect(markup).toContain("Excerpts show the first change");
+    expect(markup).not.toContain("�");
+    expect(markup.length).toBeLessThan(12000);
+  });
+
   it("shows a checkpoint comparison as hunks", () => {
     const original = lines(30);
     const current = [...original];

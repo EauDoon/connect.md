@@ -54,6 +54,7 @@ export function LineDiffView({ before, after, label, beforeTitle, afterTitle }: 
         </ol>
       </section>)}
     </div>
-    {diff.truncated && <p className="mt-2 text-amber-100">Display limited to {diff.hunks.length} of {plural(diff.totalHunks, "place")}, 200 lines and 12,000 characters. Review the full sources for all changes.</p>}
+    {diff.hunks[0]?.lines[0]?.excerpt ? <p className="mt-2 text-amber-100">Excerpts show the first change in a long line. Review both full sources for other changes.</p> :
+      diff.truncated && <p className="mt-2 text-amber-100">Display limited to {diff.hunks.length} of {plural(diff.totalHunks, "place")}, 200 lines and 12,000 characters. Review the full sources for all changes.</p>}
   </div>;
 }
