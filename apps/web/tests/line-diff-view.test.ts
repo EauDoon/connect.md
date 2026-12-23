@@ -68,9 +68,27 @@ describe("multi-hunk comparison view", () => {
     const markup = view(prefix + "BEFORE" + tail, prefix + "AFTER" + tail);
     expect(markup).toContain("BEFORE");
     expect(markup).toContain("AFTER");
-    expect(markup).toContain("Excerpts show the first change");
+    expect(markup).toContain("Long lines are cut to short excerpts");
     expect(markup).not.toContain("�");
     expect(markup.length).toBeLessThan(12000);
+  });
+
+  it("shows a change inside a long paragraph of a normal document", () => {
+    const long = "word ".repeat(1600);
+    const draft = (word: string) => `---\nname: Example\n---\n\n# Summary\n\n${long}${word} ${long}\n\nLast line`;
+    const markup = view(draft("BEFORE"), draft("AFTER"));
+    expect(markup).toMatch(/Removed line 7: <\/span>….*BEFORE/);
+    expect(markup).toMatch(/Added line 7: <\/span>….*AFTER/);
+    expect(markup).toContain("Last line");
+    expect(markup).toContain("Long lines are cut to short excerpts");
+    expect(markup).toContain("Review the full sources for all changes");
+  });
+
+  it("does not let a long unchanged paragraph hide the change after it", () => {
+    const draft = (word: string) => `${"same ".repeat(3000)}\n${word}\nend`;
+    const markup = view(draft("BEFORE"), draft("AFTER"));
+    expect(markup).toContain("Removed line 2: </span>BEFORE");
+    expect(markup).toContain("Added line 2: </span>AFTER");
   });
 
   it("shows a checkpoint comparison as hunks", () => {

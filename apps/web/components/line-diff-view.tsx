@@ -36,6 +36,7 @@ export function LineDiffView({ before, after, label, beforeTitle, afterTitle }: 
       {region.truncated && <p className="mt-2 text-amber-100">Display limited to 80 lines and 12,000 characters per side. Review the full sources for all changes.</p>}
     </div>;
   }
+  const excerpts = diff.hunks.some((hunk) => hunk.lines.some((line) => line.excerpt));
   return <div className="mt-2 min-w-0">
     <p>Changes in {plural(diff.totalHunks, "place")}: {plural(diff.addedLines, "line")} added, {diff.removedLines} removed. {beforeTitle} lines are marked -, {afterTitle.toLocaleLowerCase("en-US")} lines +.</p>
     <div role="group" aria-label={label} tabIndex={0} className="mt-3 max-h-96 min-w-0 overflow-auto rounded-lg bg-black/20 p-3 font-mono">
@@ -54,7 +55,7 @@ export function LineDiffView({ before, after, label, beforeTitle, afterTitle }: 
         </ol>
       </section>)}
     </div>
-    {diff.hunks[0]?.lines[0]?.excerpt ? <p className="mt-2 text-amber-100">Excerpts show the first change in a long line. Review both full sources for other changes.</p> :
-      diff.truncated && <p className="mt-2 text-amber-100">Display limited to {diff.hunks.length} of {plural(diff.totalHunks, "place")}, 200 lines and 12,000 characters. Review the full sources for all changes.</p>}
+    {excerpts && <p className="mt-2 text-amber-100">Long lines are cut to short excerpts around the first change in the line.</p>}
+    {diff.truncated && <p className="mt-2 text-amber-100">Display limited to {diff.hunks.length} of {plural(diff.totalHunks, "place")}, 200 lines and 12,000 characters. Review the full sources for all changes.</p>}
   </div>;
 }
