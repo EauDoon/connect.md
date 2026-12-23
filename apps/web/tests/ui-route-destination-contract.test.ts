@@ -19,7 +19,7 @@ describe("UI route destination source contracts", () => {
 
     expect(markdownModePageSource).toContain('import { MarkdownEditor } from "@/components/markdown-editor";');
     expect(markdownModePageSource).toContain("export const metadata: Metadata = {");
-    expect(markdownModePageSource).toContain('title: "MD Mode"');
+    expect(markdownModePageSource).toContain('title: "Markdown mode"');
     expect(markdownModePageSource).toContain('alternates: { canonical: "/md" }');
     expect(markdownModePageSource).toContain("return <MarkdownEditor />;");
   });
@@ -69,7 +69,7 @@ describe("UI route destination source contracts", () => {
     const humanModePageSource = readFileSync(new URL("../app/human/page.tsx", import.meta.url), "utf8");
 
     expect(humanModePageSource).toContain("export const metadata: Metadata = {");
-    expect(humanModePageSource).toContain('title: "Human Mode"');
+    expect(humanModePageSource).toContain('title: "Guided mode"');
     expect(humanModePageSource).toContain('alternates: { canonical: "/human" }');
     expect(humanModePageSource).toContain('import { HumanBuilder } from "@/components/human-builder";');
     expect(humanModePageSource).toContain("return <HumanBuilder />;");

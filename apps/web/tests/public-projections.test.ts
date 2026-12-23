@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DocumentResponse } from "../lib/api";
 import { profilePageJsonLd, publicDocumentJsonLd, publicDocumentMetadata, publicMarkdownAlternate, safeJsonLd } from "../lib/public-document";
 import { agentDirectoryJsonLd, agentIdentityJsonLd, jobPostingJsonLd, postArticleJsonLd, profilePostArchiveJsonLd, publicDiscoveryJsonLd } from "../lib/public-projections";
 import type { Job, Organization } from "../lib/recruitment-api";
 import type { ProfessionalPost } from "../lib/posts-api";
+
+beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://connect.md"); });
+afterEach(() => { vi.unstubAllEnvs(); });
 
 const post: ProfessionalPost = {
   id: "post-1",

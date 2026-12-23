@@ -11,8 +11,8 @@ import { PROFILE_RESUME_MAX_UTF8_BYTES, profileStarter, resumeStarter } from "..
 
 describe("local Markdown file opening", () => {
   it("recognizes profile and resume files from canonical frontmatter", () => {
-    expect(parseLocalMarkdownDraft(profileStarter)).toEqual({ kind: "profile", markdown: profileStarter });
-    expect(parseLocalMarkdownDraft(resumeStarter)).toEqual({ kind: "resume", markdown: resumeStarter });
+    expect(parseLocalMarkdownDraft(profileStarter)).toEqual({ kind: "profile", markdown: profileStarter, unwrapped: false });
+    expect(parseLocalMarkdownDraft(resumeStarter)).toEqual({ kind: "resume", markdown: resumeStarter, unwrapped: false });
   });
 
   it("normalizes CRLF input without changing the detected document kind", () => {

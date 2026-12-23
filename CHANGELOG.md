@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The home page explains the product before it offers the agent handoff, and shows a real document made by the site's own export code. Both editors use less space above the document, and the Markdown preview sits beside the source.
+
+### Fixed
+
+- Pasting an assistant's reply now opens the file inside its code block. Before, the documented agent workflow ended in "Frontmatter delimiters are missing."
+
+- `availability.available_from` rejects dates that do not exist, such as 2026-02-30.
+
+- Filling in a missing required section in Guided mode puts it back in the required order.
+
+- Lists in the preview and in print show their bullets and numbers.
+
+- The stage controls in Guided mode stay in view on small screens.
+
+- Without `NEXT_PUBLIC_SITE_URL`, links and the copied agent instruction use the live site instead of a domain that does not serve the runbook.
+
+- Update the web lock to clear the production dependency audit that failed on `main` (GHSA-rfgr-cjwv-66j6 in semver, with other development-only updates).
+
+- Raise the API's pypdf from 6.21.4 to 7.4.2 in the production and test Python locks. A crafted PDF could make the older version use a large amount of memory (GHSA-vxwm-8m4v-3m2w).
+
+- The production Python audit accepts one advisory, GHSA-rr9w-vmjp-9cg9 in Pillow 13.0.0. It is a crash in ImageMath, which the API does not use, and no fixed release exists. A test limits the exception to this advisory and this Pillow version.
+
 ### Local maintenance
 
 - Owners can document private reasons for keeping selected differences after a reconciliation audit, then verify or withdraw those choices in a fresh guest workspace.
@@ -34,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Line comparison rejects negative, fractional and non-finite context sizes before constructing hunks; very large valid context sizes are bounded to the input.
 
 ### Added
+
+- Download a valid draft as a self-contained web page or as JSON Resume. Both files are made in the browser. The JSON Resume export lists each part that the format cannot hold, and never guesses a date.
+
+- Load a worked example profile or resume in either editing mode.
+
+- Guided mode shows a live preview beside the form on wide screens.
+
+- The site has an icon, a share image, and self-hosted typefaces.
 
 - Local role cases keep a bounded requirement history and checksum their private backups. Restoration previews changes, recognizes earlier v2 files, rejects stale confirmations and can recover the frozen source with one undo.
 

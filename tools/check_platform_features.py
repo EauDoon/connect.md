@@ -1837,7 +1837,7 @@ def _public_html_mirror_surface_errors(root: Path) -> list[str]:
         "apps/web/tests/sitemap.test.ts": {
             "standalone sitemap": "publishes only the pages that work without a backend",
             "retired crawler exclusions": "keeps backend-only routes out of crawlers",
-            "production sitemap": 'expect(value.sitemap).toBe("https://connect.md/sitemap.xml");',
+            "production sitemap": 'expect(value.sitemap).toBe("https://connect-md.vercel.app/sitemap.xml");',
         },
     }
     for relative_path, markers in required.items():

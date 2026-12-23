@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { publicApiMarkdownUrl, type DocumentResponse } from "@/lib/api";
 import { humanFieldsFromMarkdown, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
+import { DEFAULT_SITE_ORIGIN } from "@/lib/site-origin";
 
 export type PublicDocumentView = {
   fields: ReturnType<typeof humanFieldsFromMarkdown>;
@@ -165,7 +166,7 @@ export function safeJsonLd(value: unknown) {
 }
 
 export function publicSiteOrigin() {
-  return process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://connect.md";
+  return process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_SITE_ORIGIN;
 }
 
 export function absoluteSiteUrl(path: string) {
