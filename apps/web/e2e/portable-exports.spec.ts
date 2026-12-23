@@ -63,6 +63,21 @@ test("the example asks before it replaces work and can be undone", async ({ page
   await page.getByRole("button", { name: "Load example", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "The current draft was kept." })).toBeVisible();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Mei Tan");
+
+  // Loading the example over an untouched starter keeps the earlier draft for undo.
+  await page.goto("/md");
+  await page.getByRole("radio", { name: "Plain-text editor", exact: true }).check();
+  const source = page.getByRole("textbox", { name: "Canonical Markdown source" });
+  await source.fill(SAMPLE_PROFILE.replaceAll("Farah Iskandar", "Mei Tan"));
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Reset starter", exact: true }).click();
+  await expect(source).not.toHaveValue(/Mei Tan/u);
+  await page.getByRole("button", { name: "Load example", exact: true }).click();
+  await expect(source).toHaveValue(/Farah Iskandar/u);
+  await page.getByText("Session recovery", { exact: true }).click();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Undo draft replacement", exact: true }).click();
+  await expect(source).toHaveValue(/Mei Tan/u);
 });
 
 test("the Guided preview and the small-screen stage controls stay in view", async ({ page }) => {

@@ -1,4 +1,4 @@
-import rehypeSanitize from "rehype-sanitize";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
@@ -31,7 +31,8 @@ function rehypeDocumentLayout() {
     node.children?.forEach((child, index, siblings) => {
       const properties = child.properties ??= {};
       if (typeof properties.dataMdAnchor === "string") {
-        properties.id = properties.dataMdAnchor;
+        // The footnotes heading already has the id that its references describe.
+        properties.id ??= properties.dataMdAnchor;
         delete properties.dataMdAnchor;
       }
       if (isElement(child, "a")) properties.rel = "ugc nofollow noreferrer";
@@ -66,7 +67,9 @@ function renderer(titles: string[]) {
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
-    .use(rehypeSanitize)
+    // Raw HTML is dropped before this point, so the only ids here are the
+    // footnote ids that remark-rehype has already prefixed.
+    .use(rehypeSanitize, { ...defaultSchema, clobberPrefix: "" })
     .use(rehypeHeadingAnchors, { seed: titles })
     .use(rehypeDocumentLayout)
     .use(rehypeStringify);
@@ -93,12 +96,14 @@ function contactLinks(attributes: Record<string, unknown>) {
   if (contact.disclosure !== "public" || !Array.isArray(contact.channels)) return [];
   return contact.channels.filter(isRecord).flatMap((channel) => {
     const value = typeof channel.value === "string" ? channel.value.trim() : "";
-    const label = typeof channel.label === "string" && channel.label.trim() ? channel.label.trim() : value.replace(/^https?:\/\/(?:www\.)?/iu, "").replace(/\/$/u, "");
     if (!value) return [];
+    const label = typeof channel.label === "string" ? channel.label.trim() : "";
     const href = channel.type === "email" ? `mailto:${value}` : channel.type === "phone" ? `tel:${value.replace(/[^+\d]/gu, "")}` : value;
     // Only fixed schemes become links; a platform name stays plain text.
-    if (!/^(?:https?:\/\/|mailto:|tel:)/iu.test(href)) return [escapeHtml(label)];
-    return [`<a href="${escapeHtml(href)}" rel="noreferrer">${escapeHtml(label)}</a>`];
+    const prefix = label ? `${escapeHtml(label)}: ` : "";
+    if (!/^(?:https?:\/\/|mailto:|tel:)/iu.test(href)) return [`${prefix}${escapeHtml(value)}`];
+    const shown = value.replace(/^https?:\/\/(?:www\.)?/iu, "").replace(/\/$/u, "");
+    return [`${prefix}<a href="${escapeHtml(href)}" rel="noreferrer">${escapeHtml(shown)}</a>`];
   });
 }
 
@@ -127,6 +132,8 @@ pre{overflow-x:auto;padding:1rem;border:1px solid var(--rule);border-radius:.4re
 code{font:.9em/1.5 ui-monospace,Menlo,Consolas,monospace}
 table{display:block;overflow-x:auto;border-collapse:collapse}
 th,td{padding:.4rem .75rem;border:1px solid var(--rule);text-align:left}
+.footnotes{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:.95rem}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media print{:root{--paper:#fff;--ink:#000;--soft:#444;--rule:#bbb;--accent:#000}@page{margin:16mm}body{font-size:10.5pt;line-height:1.45}main{max-width:none;padding:0}h2{margin-top:1.4rem}h2,h3,.context{break-after:avoid}li,blockquote,pre{break-inside:avoid}}
 `.trim();
 

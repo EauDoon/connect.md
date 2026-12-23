@@ -1,6 +1,9 @@
-import { headingText } from "@/lib/heading-anchors";
-import { parseGuidedSection, type GuidedEntryKind, type GuidedEntryValue } from "@/lib/guided-sections";
-import { humanFieldsFromMarkdown, markdownBody, scanMarkdownHeadings, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
+import type { Definition, List, Nodes, RootContent } from "mdast";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+
+import { humanFieldsFromMarkdown, markdownBody, splitFrontmatter, type DocumentKind } from "@/lib/markdown";
 
 /**
  * JSON Resume (https://jsonresume.org/schema) export.
@@ -99,95 +102,120 @@ function excerpt(source: string) {
   return line.length > 60 ? `${line.slice(0, 57).trimEnd()}...` : line;
 }
 
-type TrailingSource = { summary: string[]; highlights: string[]; omitted: string[] };
+const parser = unified().use(remarkParse).use(remarkGfm).freeze();
 
-/** Sort the free-form Markdown after an entry into what the format can carry and what it cannot. */
-function readTrailingSource(source: string): TrailingSource {
-  const result: TrailingSource = { summary: [], highlights: [], omitted: [] };
-  let fenced = false;
-  for (const block of source.split(/\n{2,}/u).map((part) => part.replace(/^\n+|\s+$/gu, "")).filter(Boolean)) {
-    const fences = (block.match(/^ {0,3}(?:`{3,}|~{3,})/gmu) ?? []).length;
-    if (fenced || fences > 0) {
-      if (fences % 2 === 1) fenced = !fenced;
-      result.omitted.push(block);
-      continue;
-    }
-    // A plain line continues the item before it, so a wrapped bullet stays whole.
-    let target: string[] | null = null;
-    for (const line of block.split("\n")) {
-      if (/^(?:[-*_][ \t]*){3,}$/u.test(line)) target = null;
-      else if (/^[-*+] +\S/u.test(line)) (target = result.highlights).push(line.slice(2).trim());
-      else if (/^(?:#{1,6}(?:\s|$)|>|\||<|\s*(?:[-*+]|\d+[.)])\s)/u.test(line)) (target = result.omitted).push(line.trim());
-      else if (target) target[target.length - 1] += ` ${line.trim()}`;
-      else (target = /^\s/u.test(line) ? result.omitted : result.summary).push(line.trim());
-    }
-  }
-  return result;
+type Reader = {
+  /** Plain text on one line. A link keeps its address, because the format has no markup. */
+  text: (node: Nodes) => string;
+  /** The same text with its source line breaks. */
+  lines: (node: Nodes) => string[];
+  source: (node: RootContent) => string;
+};
+
+function readerFor(body: string, nodes: RootContent[]): Reader {
+  const definitions = new Map(nodes.filter((node): node is Definition => node.type === "definition").map((node) => [node.identifier, node.url]));
+  const plain = (node: Nodes): string => {
+    if (node.type === "break") return "\n";
+    if (node.type === "text" || node.type === "inlineCode") return node.value;
+    if (node.type === "image" || node.type === "imageReference") return node.alt ?? "";
+    if (!("children" in node)) return "";
+    const label = node.children.map(plain).join("");
+    const url = node.type === "link" ? node.url : node.type === "linkReference" ? definitions.get(node.identifier) ?? "" : "";
+    return /^https?:\/\//iu.test(url) && label !== url && !url.endsWith(`://${label}`) ? `${label} (${url})` : label;
+  };
+  return {
+    text: (node) => plain(node).replace(/\s+/gu, " ").trim(),
+    lines: (node) => plain(node).split("\n").map((line) => line.trim()).filter(Boolean),
+    source: (node) => body.slice(node.position?.start.offset ?? 0, node.position?.end.offset ?? 0)
+  };
 }
 
-function entryFrom(value: GuidedEntryValue, trailing: TrailingSource): JsonResumeEntry {
+/** Item texts of a list. Anything nested deeper goes to `omit`. */
+function listItems(list: List, reader: Reader, omit: (source: string) => void) {
+  return list.children.flatMap((item) => {
+    const paragraphs = item.children.filter((node) => node.type === "paragraph");
+    item.children.filter((node) => node.type !== "paragraph").forEach((node) => omit(reader.source(node)));
+    const value = paragraphs.map(reader.text).filter(Boolean).join(" ");
+    return value ? [value] : [];
+  });
+}
+
+type EntryKind = "experience" | "education";
+
+function entryFrom(kind: EntryKind, heading: string, nodes: RootContent[], reader: Reader, omit: (source: string) => void): JsonResumeEntry {
+  const [primary, ...rest] = heading.split(" · ").map((part) => part.trim());
+  const secondary = rest.join(" · ");
+  const work = kind === "experience";
   const context: string[] = [];
+  const paragraphs: string[] = [];
+  const highlights: string[] = [];
   let dates: { startDate: string; endDate?: string } | null = null;
-  for (const segment of value.context.split(" · ").map((part) => part.trim()).filter(Boolean)) {
-    const parsed: ReturnType<typeof parseDateRange> = dates ? null : parseDateRange(segment);
-    if (parsed) dates = parsed;
-    else context.push(segment);
-  }
-  const highlights = [...value.highlights, ...trailing.highlights];
-  const work = value.kind === "experience";
-  const summary = [context.join(" · "), ...trailing.summary, ...(work ? [] : highlights)].filter(Boolean).join("\n\n");
-  const primary = headingText(value.primary);
-  const secondary = headingText(value.secondary);
+  nodes.forEach((node, index) => {
+    if (node.type === "paragraph") {
+      const [first = "", ...others] = reader.lines(node);
+      const labelled = first.startsWith("Context: ");
+      const segments = first.replace(/^Context: /u, "").split(" · ").map((part) => part.trim()).filter(Boolean);
+      if (index === 0 && (labelled || segments.some(parseDateRange))) {
+        for (const segment of segments) {
+          const parsed: ReturnType<typeof parseDateRange> = dates ? null : parseDateRange(segment);
+          if (parsed) dates = parsed;
+          else context.push(segment);
+        }
+        if (others.length > 0) paragraphs.push(others.join(" "));
+      } else paragraphs.push(reader.text(node));
+    } else if (node.type === "list") highlights.push(...listItems(node, reader, omit));
+    else omit(reader.source(node));
+  });
+  const summary = [context.join(" · "), ...paragraphs, ...(work ? [] : highlights)].filter(Boolean).join("\n\n");
   return {
     ...(work ? { ...(secondary && { name: secondary }), position: primary } : { institution: primary, ...(secondary && { studyType: secondary }) }),
-    ...dates,
+    ...(dates ?? {}),
     ...(summary && { summary }),
     ...(work && highlights.length > 0 && { highlights })
   };
 }
 
-function sectionEntries(source: string, kind: GuidedEntryKind, notes: string[]) {
-  const label = kind === "experience" ? "Experience" : "Education";
-  const entries: JsonResumeEntry[] = [];
-  const blocks = parseGuidedSection(source, kind);
-  const omit = (block: string) => notes.push(`${label}: "${excerpt(block)}" has no matching field and was left out.`);
-  blocks.forEach((block, index) => {
-    if (block.type === "raw") {
-      // Text after a readable entry is handled with that entry.
-      if (blocks[index - 1]?.type !== "guided" && block.source.trim()) omit(block.source);
-      return;
-    }
-    const next = blocks[index + 1];
-    // A raw block that opens with its own entry heading does not belong to this entry.
-    const ownHeading = next?.type === "raw" && /^\s*### /u.test(next.source);
-    if (ownHeading) omit(next.source);
-    const value = { ...block.value, highlights: [...block.value.highlights] };
-    let rest = next?.type === "raw" && !ownHeading ? next.source : "";
-    if (/^\n[^\S\n]*\S/u.test(rest)) {
-      // The text continues on the next line: read the wrapped bullet or paragraph as one.
-      const last = value.highlights.pop();
-      if (last !== undefined) rest = `- ${last}${rest}`;
-      else if (value.context) {
-        rest = `${value.context}${rest}`;
-        value.context = "";
-      }
-    }
-    const trailing = readTrailingSource(rest);
-    trailing.omitted.forEach(omit);
-    entries.push(entryFrom(value, trailing));
-  });
-  return entries;
+function sectionEntries(kind: EntryKind, nodes: RootContent[], reader: Reader, omit: (source: string) => void) {
+  const entries: Array<{ heading: string; nodes: RootContent[] }> = [];
+  for (const node of nodes) {
+    if (node.type === "heading" && node.depth === 3) entries.push({ heading: reader.text(node), nodes: [] });
+    else if (entries.length > 0) entries[entries.length - 1].nodes.push(node);
+    else omit(reader.source(node));
+  }
+  return entries.map((entry) => entryFrom(kind, entry.heading, entry.nodes, reader, omit));
 }
 
-function contactBasics(attributes: Record<string, unknown>) {
+function contactBasics(attributes: Record<string, unknown>, notes: string[]) {
   const contact = isRecord(attributes.contact) ? attributes.contact : {};
-  if (contact.disclosure !== "public") return {};
   const channels = records(contact.channels).map((channel) => ({ type: text(channel.type), value: text(channel.value), label: text(channel.label) })).filter((channel) => channel.value);
+  if (contact.disclosure !== "public") {
+    if (channels.length > 0) notes.push("Contact: these channels are not marked public, so they were left out.");
+    return {};
+  }
   const [website, ...otherUrls] = channels.filter((channel) => channel.type === "url");
-  const email = channels.find((channel) => channel.type === "email")?.value;
-  const phone = channels.find((channel) => channel.type === "phone")?.value;
+  const email = channels.find((channel) => channel.type === "email");
+  const phone = channels.find((channel) => channel.type === "phone");
+  for (const channel of channels) {
+    if (channel.type !== "url" && channel !== email && channel !== phone) notes.push(`Contact: "${excerpt(channel.label ? `${channel.label}: ${channel.value}` : channel.value)}" has no matching field and was left out.`);
+  }
   const profiles = otherUrls.map(({ value, label }) => ({ network: label || new URL(value).hostname, url: value }));
-  return { ...(email && { email }), ...(phone && { phone }), ...(website && { url: website.value }), ...(profiles.length > 0 && { profiles }) };
+  return { ...(email && { email: email.value }), ...(phone && { phone: phone.value }), ...(website && { url: website.value }), ...(profiles.length > 0 && { profiles }) };
+}
+
+/** Structured details that a person filled in and that JSON Resume cannot hold. */
+function unmappedDetails(attributes: Record<string, unknown>) {
+  const named = (value: unknown) => records(value).some((entry) => !isStarterReference(entry));
+  const status = (value: unknown) => isRecord(value) && text(value.status) !== "" && value.status !== "not_disclosed";
+  return [
+    named(attributes.occupations) && "occupations",
+    named(attributes.industries) && "industries",
+    isRecord(attributes.seniority) && !isStarterReference(attributes.seniority) && "seniority",
+    Array.isArray(attributes.work_modes) && attributes.work_modes.length > 0 && "work modes",
+    status(attributes.availability) && "availability",
+    named(attributes.open_to) && "open to",
+    named(attributes.organizations) && "organizations",
+    status(attributes.public_representation) && "representation"
+  ].filter((name): name is string => Boolean(name));
 }
 
 /** Convert a draft that passed validation. Call it only when the draft has no blocking issues. */
@@ -195,13 +223,52 @@ export function toJsonResume(markdown: string, kind: DocumentKind): JsonResumeEx
   const { attributes } = splitFrontmatter(markdown);
   const fields = humanFieldsFromMarkdown(markdown, kind);
   const notes: string[] = [];
+  const body = markdownBody(markdown);
+  const nodes = parser.parse(body).children;
+  const reader = readerFor(body, nodes);
+  const omitFrom = (label: string) => (source: string) => { notes.push(`${label}: "${excerpt(source)}" has no matching field and was left out.`); };
+
+  const introduction: RootContent[] = [];
+  const sections: Array<{ title: string; nodes: RootContent[] }> = [];
+  for (const node of nodes) {
+    if (node.type === "thematicBreak" || node.type === "definition" || (node.type === "heading" && node.depth === 1)) continue;
+    if (node.type === "heading" && node.depth === 2) sections.push({ title: reader.text(node), nodes: [] });
+    else (sections[sections.length - 1]?.nodes ?? introduction).push(node);
+  }
+  introduction.forEach((node) => omitFrom("Text above the first section")(reader.source(node)));
+
+  const skills = Array.isArray(attributes.skills)
+    ? attributes.skills.filter((skill) => !isStarterReference(skill)).map((skill) => typeof skill === "string" ? skill.trim() : isRecord(skill) ? text(skill.label) : "").filter(Boolean)
+    : [];
+  const knownSkills = new Set([...skills, ...fields.skills].map((skill) => skill.toLowerCase()));
+  const narrativeTitle = kind === "profile" ? "About" : "Summary";
+  const narrative: string[] = [];
+  const work: JsonResumeEntry[] = [];
+  const education: JsonResumeEntry[] = [];
+  for (const section of sections) {
+    const omit = omitFrom(section.title);
+    if (section.title === "Experience") work.push(...sectionEntries("experience", section.nodes, reader, omit));
+    else if (section.title === "Education") education.push(...sectionEntries("education", section.nodes, reader, omit));
+    else if (section.title === narrativeTitle || section.title === "Skills") {
+      for (const node of section.nodes) {
+        const items = node.type === "paragraph" ? [reader.text(node)] : node.type === "list" ? listItems(node, reader, omit) : null;
+        if (!items) omit(reader.source(node));
+        else if (section.title === "Skills") {
+          // The export takes skills from the frontmatter, so report any that only the text names.
+          items.filter((item) => !knownSkills.has(item.toLowerCase()) && !item.split(",").every((part) => knownSkills.has(part.trim().toLowerCase()))).forEach(omit);
+        } else narrative.push(node.type === "list" ? items.map((item) => `- ${item}`).join("\n") : items[0]);
+      }
+    } else notes.push(`${section.title}: this section has no matching field and was left out.`);
+  }
+
   const location = isRecord(attributes.location) ? attributes.location : { label: fields.location };
   const city = text(location.city) || text(location.label);
+  const summary = narrative.filter(Boolean).join("\n\n");
   const basics: JsonResume["basics"] = {
     name: fields.name,
     label: fields.title || fields.headline,
-    ...contactBasics(attributes),
-    ...(fields.narrative && { summary: fields.narrative }),
+    ...contactBasics(attributes, notes),
+    ...(summary && { summary }),
     ...(!isStarterReference(location) && city && {
       location: {
         city,
@@ -210,20 +277,13 @@ export function toJsonResume(markdown: string, kind: DocumentKind): JsonResumeEx
       }
     })
   };
-  const work = sectionEntries(fields.experience, "experience", notes);
-  const education = sectionEntries(fields.education, "education", notes);
-  const skills = Array.isArray(attributes.skills)
-    ? attributes.skills.filter((skill) => !isStarterReference(skill)).map((skill) => typeof skill === "string" ? skill.trim() : isRecord(skill) ? text(skill.label) : "").filter(Boolean).map((name) => ({ name }))
-    : [];
-  const languages = records(attributes.languages).map((entry) => {
+  const languages = records(attributes.languages).filter((entry) => !isStarterReference(entry)).map((entry) => {
     const fluency = FLUENCY[text(entry.proficiency)];
     return { language: text(entry.label), ...(fluency && { fluency }) };
   }).filter((entry) => entry.language);
 
   if (fields.title && fields.headline) notes.push("Headline: the label field carries the professional title, so the headline was left out.");
-  const mapped = new Set(["About", "Summary", "Experience", "Education", "Skills"]);
-  for (const heading of scanMarkdownHeadings(markdownBody(markdown))) {
-    if (heading.level === 2 && !mapped.has(heading.text.trim())) notes.push(`${headingText(heading.text)}: this section has no matching field and was left out.`);
-  }
-  return { resume: { $schema: JSON_RESUME_SCHEMA_URL, basics, work, education, skills, languages }, notes };
+  const details = unmappedDetails(attributes);
+  if (details.length > 0) notes.push(`Professional details: ${details.join(", ")} have no matching field and were left out.`);
+  return { resume: { $schema: JSON_RESUME_SCHEMA_URL, basics, work, education, skills: skills.map((name) => ({ name })), languages }, notes };
 }

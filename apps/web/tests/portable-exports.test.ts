@@ -45,7 +45,10 @@ describe("JSON Resume export", () => {
     expect(resume.work[1]).toMatchObject({ startDate: "2019", endDate: "2023" });
     expect(resume.work[0].highlights).toHaveLength(2);
     expect(resume.skills.map((skill) => skill.name)).toContain("Incident review");
-    expect(notes).toEqual([expect.stringContaining("Headline")]);
+    expect(notes).toEqual([
+      expect.stringContaining("Headline"),
+      "Professional details: occupations, industries, seniority, work modes, open to have no matching field and were left out."
+    ]);
   });
 
   it("exports contact channels only when the document discloses them", () => {
@@ -86,8 +89,33 @@ describe("JSON Resume export", () => {
     expect(bullets.highlights).toEqual(["First point that wraps here.", "Second point."]);
   });
 
-  it("names every section that has no matching field", () => {
-    expect(toJsonResume(`${SAMPLE_RESUME}\n## Volunteering\n\nTeaches first aid.\n`, "resume").notes.join("\n")).toContain("Volunteering");
+  it("reads dates when text or another list style follows the context line", () => {
+    const [first, second] = toJsonResume(withExperience("### Lead · Works\n\nContext: 2023 to present · Singapore\n* Moved 40 depots\n\n### Analyst · Freight\n\nContext: 2019 to 2021 · Ipoh\nPlanned capacity."), "resume").resume.work;
+    expect(first).toEqual({ position: "Lead", name: "Works", startDate: "2023", summary: "Singapore", highlights: ["Moved 40 depots"] });
+    expect(second).toMatchObject({ startDate: "2019", endDate: "2021", summary: "Ipoh\n\nPlanned capacity." });
+  });
+
+  it("writes plain text and keeps link addresses", () => {
+    const { resume } = toJsonResume(withExperience("### Lead · [Works](https://works.example)\n\n- **Moved** [40](https://x.example/a) `depots` to <https://log.example>.\n- See [notes][n].\n\n[n]: https://n.example/1"), "resume");
+    expect(resume.work[0]).toEqual({ position: "Lead", name: "Works (https://works.example)", highlights: ["Moved 40 (https://x.example/a) depots to https://log.example.", "See notes (https://n.example/1)."] });
+  });
+
+  it("lists every part of the document that it leaves out", () => {
+    const notes = (markdown: string, kind: "profile" | "resume" = "profile") => toJsonResume(markdown, kind).notes.join("\n");
+    const clean = notes(SAMPLE_PROFILE);
+    expect(clean.split("\n")).toHaveLength(1);
+    expect(notes(`${SAMPLE_PROFILE}\n## Volunteering\n\nTeaches first aid.\n`)).toContain("Volunteering");
+    expect(notes(`${SAMPLE_PROFILE}\n## Summary\n\nShort text.\n`)).toContain("Summary: this section");
+    expect(notes(`${SAMPLE_RESUME}\n## About\n\nShort text.\n`, "resume")).toContain("About: this section");
+    expect(notes(SAMPLE_PROFILE.replace("## About", "Hello there.\n\n## About"))).toContain("Hello there.");
+    const skills = notes(SAMPLE_PROFILE.replace("- Python", "- Python\n- Terraform\n\nCertified in Kubernetes."));
+    expect(skills).toContain('"Terraform"');
+    expect(skills).toContain('"Certified in Kubernetes."');
+    expect(skills).not.toContain('"Python"');
+    const contact = notes(SAMPLE_PROFILE.replace(/contact:\n(?: .*\n)+/u, "contact:\n  disclosure: public\n  channels:\n    - type: email\n      value: a@example.com\n    - type: email\n      value: b@example.com\n    - type: platform\n      value: '@farah'\n      label: Chat\n"));
+    expect(contact).toContain('"b@example.com"');
+    expect(contact).toContain('"Chat: @farah"');
+    expect(contact).not.toContain('"a@example.com"');
   });
 });
 
@@ -115,6 +143,20 @@ describe("web page export", () => {
     expect(html).not.toContain("tracker.example");
     expect(html).toContain("[Image not included: Team photo]");
     expect(html).toContain("&#60;/title&#62;");
+  });
+
+  it("prints the value of every public contact channel", () => {
+    const html = toStandaloneHtml(SAMPLE_PROFILE.replace(/contact:\n(?: .*\n)+/u, "contact:\n  disclosure: public\n  channels:\n    - type: platform\n      value: '@farah'\n      label: Chat\n    - type: url\n      value: https://example.org/notes\n      label: Notes\n"), "profile");
+    expect(html).toContain("<li>Chat: @farah</li>");
+    expect(html).toContain('<li>Notes: <a href="https://example.org/notes" rel="noreferrer">example.org/notes</a></li>');
+  });
+
+  it("links footnotes in both directions", () => {
+    const html = renderBodyHtml("---\nname: A\n---\n# A\n\nFact.[^1]\n\n[^1]: Source.");
+    const ids = new Set([...html.matchAll(/ id="([^"]+)"/gu)].map((match) => match[1]));
+    const targets = [...html.matchAll(/href="#([^"]+)"/gu)].map((match) => match[1]);
+    expect(targets).toHaveLength(2);
+    for (const target of [...targets, "footnote-label"]) expect(ids).toContain(target);
   });
 
   it("gives headings unique link targets", () => {

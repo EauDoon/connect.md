@@ -154,7 +154,7 @@ A Resume must contain exactly one H1 matching `name`, plus `## Summary`, `## Exp
 
 Headings need exactly one space after the `#` markers. Use concise, evidence-backed statements. Return the complete file in one Markdown code block that opens with four backticks, so a code block inside the document cannot end it early. List unresolved facts outside that block. The editor reads the block and leaves out the text around it.
 
-Write each role or course in this shape, so the guided form and the JSON Resume export can read it. Use only dates the person gave you:
+Write each role in this shape, so the guided form and the JSON Resume export can read it. Use only dates the person gave you:
 
 ```text
 ### Role · Organization
@@ -163,3 +163,5 @@ Context: 2022 to present · City
 
 - One outcome per line.
 ```
+
+An education entry has the same shape, with the school first: `### Institution · Credential`.

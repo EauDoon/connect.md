@@ -156,6 +156,9 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     if (!maskDraftRef.current) setSourceLineRequest(line);
   }, []);
   const rememberReplacement = useCallback(() => {
+    // Replacing an untouched starter loses nothing, so it must not push out a real draft.
+    const kept = previousDraftRef.current;
+    if (kept && kept.markdown !== starterFor(kept.kind) && markdownRef.current === starterFor(kindRef.current)) return;
     const previous = new TextEncoder().encode(markdownRef.current).length <= PROFILE_RESUME_MAX_UTF8_BYTES
       ? { kind: kindRef.current, markdown: markdownRef.current } : null;
     previousDraftRef.current = previous;
