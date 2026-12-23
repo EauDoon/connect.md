@@ -54,7 +54,7 @@ export async function createAgentGrant(
   const rows = await sql`
     INSERT INTO network_agent_grants (account_id, name, token_hash, token_prefix, scopes, expires_at)
     VALUES (${accountId}, ${definition.definition.name}, ${tokenDigest(token)}, ${tokenDisplayPrefix(token)},
-            ${sql.array(definition.definition.scopes as string[])}, ${definition.definition.expiresAt})
+            ${definition.definition.scopes as string[]}, ${definition.definition.expiresAt})
     RETURNING id, name, token_prefix, scopes, created_at, expires_at
   `;
   const row = rows[0]!;
