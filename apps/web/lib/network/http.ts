@@ -157,6 +157,8 @@ export function withNetworkUnavailable(handler: () => Promise<Response>): Promis
     if (error instanceof postgres.PostgresError) {
       if (error.code === "23505") return jsonResponse({ ok: false, reason: "conflict", message: "That operation conflicts with existing data." }, 409);
       if (error.code === "22P02") return jsonResponse({ ok: false, reason: "request-invalid" }, 400);
+      // PostgreSQL text cannot hold a NUL character, which a paste from a binary file can carry.
+      if (error.code === "22021") return jsonResponse({ ok: false, reason: "request-invalid", message: "The text contains a NUL character, which cannot be saved. Remove it and try again." }, 400);
     }
     // Anything else is unexpected. Log a correlation id with the error class and
     // code only: messages, details, queries, and parameters can carry personal data.

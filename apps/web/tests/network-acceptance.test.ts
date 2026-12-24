@@ -38,6 +38,7 @@ const { migrate, closeDatabase } = await import("@/lib/network/db");
 const { starterFor } = await import("@/lib/markdown");
 // Agent routes import the cookie helpers; they never read cookies.
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+const { withNetworkUnavailable } = await import("@/lib/network/http");
 const { GET: introspectGrant } = await import("@/app/api/network/v1/agent/grant/route");
 const { GET: agentContacts } = await import("@/app/api/network/v1/agent/contacts/route");
 const { GET: agentProfile } = await import("@/app/api/network/v1/agent/profile/route");
@@ -567,6 +568,20 @@ describe.skipIf(DATABASE_URL === "")("network MVP acceptance (two-user journey)"
     }
     return (await Promise.all(pending)).flat();
   }
+
+  it("answers 400, never an outage, for text that PostgreSQL cannot store", async () => {
+    const owner = { id: alice.id, email: "", handle: "x", status: "active", created_at: new Date().toISOString() };
+    const writes = [
+      () => sendContactRequest(sql, alice.id, "no\u0000body"),
+      async () => saveProfile(sql, owner, `${PROFILE_FIXTURE}\nPasted\u0000text\n`, (await getProfile(sql, alice.id))!.etag),
+      async () => sendMessage(sql, alice.id, (await listConversations(sql, alice.id))[0]!.id, "Pasted\u0000text"),
+    ];
+    for (const write of writes) {
+      const response = await withNetworkUnavailable(async () => { await write(); return new Response(null, { status: 204 }); });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ ok: false, reason: "request-invalid", message: expect.stringContaining("NUL") });
+    }
+  });
 
   it("serializes accept versus block and closure versus an in-flight send", async () => {
     const [first, second] = await pair("races");

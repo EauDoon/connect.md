@@ -110,7 +110,7 @@ last page. A malformed cursor gets `400 {"ok": false, "reason": "request-invalid
 | Status | `reason` | Meaning |
 |---|---|---|
 | 400 | `request-body-invalid` | Wrong content type, unknown or duplicate fields, nested objects, invalid UTF-8, or an oversized body |
-| 400 | `request-invalid` | A malformed query parameter or identifier |
+| 400 | `request-invalid` | A malformed query parameter or identifier, or text with a NUL character |
 | 400 | `invalid` | Profile Markdown failed validation |
 | 401 | `agent-unauthorized` | No usable bearer token |
 | 403 | `scope-denied` | The grant lacks the scope named in `required` |
