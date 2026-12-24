@@ -207,8 +207,9 @@ export function diffLines(before: string, after: string, { context = 3 }: { cont
       if (stopped) continue;
       const fullText = operation.type === "added" ? current[operation.after] : previous[operation.before];
       const fits = (value: string) => shownCharacters + value.length <= LINE_DIFF_LIMITS.displayCharacters;
-      const excerpt = !fits(fullText);
-      const text = excerpt ? excerptOf(fullText, pairs.get(index)) : fullText;
+      const text = fits(fullText) ? fullText : excerptOf(fullText, pairs.get(index));
+      // A short line can be past the budget and still be shown whole.
+      const excerpt = text !== fullText;
       const needed = operation.type === "equal" ? !seen.removed && !seen.added : !seen[operation.type];
       if (shownLines >= LINE_DIFF_LIMITS.displayLines || (!fits(text) && !needed)) {
         stopped = true;

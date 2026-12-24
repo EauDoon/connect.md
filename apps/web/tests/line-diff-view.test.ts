@@ -91,6 +91,13 @@ describe("multi-hunk comparison view", () => {
     expect(markup).toContain("Added line 2: </span>AFTER");
   });
 
+  it("does not say that a line was cut when the whole line is shown", () => {
+    const markup = view("a".repeat(11_990), "A short replacement line");
+    expect(markup).toContain("Added line 1: </span>A short replacement line");
+    expect(markup).not.toContain("Long lines are cut");
+    expect(markup).not.toContain("Display limited");
+  });
+
   it("shows a checkpoint comparison as hunks", () => {
     const original = lines(30);
     const current = [...original];

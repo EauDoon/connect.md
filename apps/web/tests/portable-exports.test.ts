@@ -68,6 +68,12 @@ describe("JSON Resume export", () => {
     expect(JSON.stringify(toJsonResume(starterFor("profile"), "profile").resume)).not.toMatch(/unspecified/iu);
   });
 
+  it("does not report the undisclosed starter seniority as left out", () => {
+    expect(toJsonResume(starterFor("resume"), "resume").notes.join("\n")).not.toContain("seniority");
+    const edited = starterFor("resume").replace("label: Not disclosed", "label: Senior");
+    expect(toJsonResume(edited, "resume").notes.join("\n")).toContain("Professional details: seniority");
+  });
+
   it("exports a value whose starter id was left unchanged", () => {
     const edited = starterFor("profile").replace("label: Unspecified location", "label: Singapore").replace("label: Unspecified skill", "label: Python");
     expect(toJsonResume(edited, "profile").resume).toMatchObject({ basics: { location: { address: "Singapore" } }, skills: [{ name: "Python" }] });

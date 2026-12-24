@@ -206,11 +206,13 @@ function contactBasics(attributes: Record<string, unknown>, notes: string[]) {
 /** Structured details that a person filled in and that JSON Resume cannot hold. */
 function unmappedDetails(attributes: Record<string, unknown>) {
   const named = (value: unknown) => records(value).some((entry) => !isStarterReference(entry));
+  // The starter's seniority says "Not disclosed", so it holds no detail to report.
+  const undisclosed = (value: unknown) => isStarterReference(value) || (isRecord(value) && text(value.id) === "not-disclosed" && text(value.label) === "Not disclosed");
   const status = (value: unknown) => isRecord(value) && text(value.status) !== "" && value.status !== "not_disclosed";
   return [
     named(attributes.occupations) && "occupations",
     named(attributes.industries) && "industries",
-    isRecord(attributes.seniority) && !isStarterReference(attributes.seniority) && "seniority",
+    isRecord(attributes.seniority) && !undisclosed(attributes.seniority) && "seniority",
     Array.isArray(attributes.work_modes) && attributes.work_modes.length > 0 && "work modes",
     status(attributes.availability) && "availability",
     named(attributes.open_to) && "open to",

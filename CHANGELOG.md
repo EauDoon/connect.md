@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A message, contact request or profile that contains a NUL character gets a clear 400 answer that names the problem. Before, the site said that the network was temporarily unavailable.
+
+- The JSON Resume export no longer reports seniority as left out when the document does not disclose it.
+
+- A comparison no longer says that long lines are cut when it shows every line whole.
+
 - Pasting an assistant's reply now opens the file inside its code block. Before, the documented agent workflow ended in "Frontmatter delimiters are missing."
 
 - `availability.available_from` rejects dates that do not exist, such as 2026-02-30.
